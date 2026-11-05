@@ -2,7 +2,7 @@
 
 The Angular UI of the PriorAuth sample. It drives the Intake and Radiology processes and the
 reference searches over the services' Kaleido HTTP endpoints; see
-[`../AGENTS.md`](../AGENTS.md) for the services, ports, personas and the cross-processor handoff the
+[`../AGENTS.md`](../AGENTS.md) for the services and ports, [`../docs/AUTH.md`](../docs/AUTH.md) for the personas, and [`../docs/DESIGN.md`](../docs/DESIGN.md) for the cross-processor handoff the
 UI follows (`ProcessService.executeStep()`).
 
 - **Backend first.** The UI only renders what the services return: run the services (or the compose

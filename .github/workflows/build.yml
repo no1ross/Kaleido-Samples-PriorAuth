@@ -20,9 +20,20 @@ jobs:
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
+    # The repository checks Kaleido's build runs too (no1ross/Kaleido, tools/docs); run them locally
+    # from the repository root before committing.
+    - name: Check text encoding
+      run: python3 tools/docs/check-text-encoding.py
+
+    - name: Check AGENTS.md size
+      run: python3 tools/docs/check-agents-size.py
+
     - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68  # v6.0.0
       with:
         global-json-file: global.json
+
+    - name: Check whitespace
+      run: dotnet format whitespace --folder --include src/ tests/ --exclude '**/obj/**' '**/bin/**' --verify-no-changes
 
     # The credentials apply to this command only (NuGet reads them from the environment), never to
     # a file in the workspace.

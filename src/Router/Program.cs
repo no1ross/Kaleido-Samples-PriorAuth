@@ -50,10 +50,10 @@ builder.Services
 // ZeroTrust: the router filters the aggregate per caller with the leaf rules;
 // undeclared capabilities are not exposed.
 builder.Services.AddKaleido(builder.Configuration, new()
-    {
-        AuthorizationMode = KaleidoAuthorizationMode.ZeroTrust,
-        Assemblies = [typeof(Program).Assembly],
-    })
+{
+    AuthorizationMode = KaleidoAuthorizationMode.ZeroTrust,
+    Assemblies = [typeof(Program).Assembly],
+})
     // The router has no steps or queries and writes no events of its own: memory, chosen explicitly
     // (ADR 0028). It leaves Kaleido altogether when it becomes the development gateway (#34).
     .AddInMemoryStores()

@@ -6,7 +6,7 @@ process that owns it, through the questions Radiology needs, to submission. The 
 web UI, an AI agent over MCP, and service-to-service calls.
 
 This README is a short walkthrough. The conventions and details live in
-[`AGENTS.md`](AGENTS.md) (auth model, history, audit fields, configuration, ports) and
+[`AGENTS.md`](AGENTS.md) (tooling, verification, running, configuration, ports), [`docs/AUTH.md`](docs/AUTH.md) (the auth model), [`docs/DESIGN.md`](docs/DESIGN.md) (history, audit fields and the other conventions) and
 [`docs/HANDOFF.md`](docs/HANDOFF.md) (the cross-processor handoff, backend and UI).
 
 | Folder | Holds |
@@ -120,7 +120,7 @@ capability without a rule is not published at all. The registry is filtered per 
 UI and agent never see Radiology's steps. When Intake hands a request to Radiology it calls **on
 behalf of** the user (the same name and roles, plus the calling service as the actor), so Radiology
 still knows it is bob; some capabilities accept only service-to-service calls. The rules are in
-[`AGENTS.md`](AGENTS.md#auth-model).
+[`docs/AUTH.md`](docs/AUTH.md#auth-model).
 
 ## A request, end to end
 
@@ -138,7 +138,7 @@ Signed in as bob, in the UI or through an agent:
 
 After every step that changes what a reviewer would see, the process records its snapshot in
 **History** (the step fails if History does not record it). Each row in the Intake, Radiology and History databases also records who created and last changed it,
-through which service, and when ([audit fields](AGENTS.md#audit-fields)).
+through which service, and when ([audit fields](docs/DESIGN.md#audit-fields)).
 The **History** page lists requests; a request can be resumed from there.
 
 To follow one request across services, filter the Aspire dashboard by its process id or request id:
@@ -155,7 +155,9 @@ response as the process moves on.
 
 ## More
 
-- [`AGENTS.md`](AGENTS.md): conventions, auth model, history recording, audit fields, configuration per environment, ports
+- [`AGENTS.md`](AGENTS.md): tooling, verification, the local run workflow, configuration per environment, ports
+- [`docs/AUTH.md`](docs/AUTH.md): the auth model
+- [`docs/DESIGN.md`](docs/DESIGN.md): history recording, audit fields and the sample's other conventions
 - [`docs/HANDOFF.md`](docs/HANDOFF.md): the Intake to Radiology handoff, its contract and the UI's handling
 - [Kaleido](https://github.com/no1ross/Kaleido) and its [consumer guide](https://github.com/no1ross/Kaleido/blob/master/docs/guide/README.md): Kaleido's concepts with a smaller, tested example
 - [MCP adapter](https://github.com/no1ross/Kaleido/blob/master/src/Kaleido.Http.Mcp/README.md): tool listing, information requests over MCP

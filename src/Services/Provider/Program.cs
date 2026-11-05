@@ -50,13 +50,13 @@ builder.Services.AddHttpClient("PriorAuthEventCollector", client =>
         ?? "http://localhost:8086"));
 
 builder.Services.AddKaleido(builder.Configuration, new()
-    {
-        ServiceName = "provider",
-        Assemblies = new System.Reflection.Assembly[] { typeof(Program).Assembly, typeof(ProviderSearchDbContext).Assembly },
-        TypeFilter = type => type.Namespace?.StartsWith("Kaleido.Samples.PriorAuth.Provider", StringComparison.Ordinal) ?? false,
-        AuthorizationMode = KaleidoAuthorizationMode.ZeroTrust,
-        DefaultAuthorization = new(DevAuthPolicies.InternalCaller, []),
-    })
+{
+    ServiceName = "provider",
+    Assemblies = new System.Reflection.Assembly[] { typeof(Program).Assembly, typeof(ProviderSearchDbContext).Assembly },
+    TypeFilter = type => type.Namespace?.StartsWith("Kaleido.Samples.PriorAuth.Provider", StringComparison.Ordinal) ?? false,
+    AuthorizationMode = KaleidoAuthorizationMode.ZeroTrust,
+    DefaultAuthorization = new(DevAuthPolicies.InternalCaller, []),
+})
     .AddPriorAuthStores("ProviderProcess")
     // Events: PHI erased, PII kept; logs are configured separately (ADR 0025).
     .AddPriorAuthEventRedaction()

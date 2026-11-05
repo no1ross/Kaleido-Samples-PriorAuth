@@ -12,9 +12,9 @@
 
 root = true
 
-; â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+; ════════════════════════════════════════════════════════════════════════════
 ; Universal whitespace / encoding
-; â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+; ════════════════════════════════════════════════════════════════════════════
 
 [*]
 indent_style = space
@@ -54,9 +54,9 @@ insert_final_newline = false
 tab_width = unset
 trim_trailing_whitespace = false
 
-; â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-; C# style â€” applies to all *.cs files everywhere
-; â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+; ════════════════════════════════════════════════════════════════════════════
+; C# style — applies to all *.cs files everywhere
+; ════════════════════════════════════════════════════════════════════════════
 
 [*.cs]
 indent_size = 4
@@ -101,14 +101,14 @@ csharp_style_prefer_collection_expression = when_types_exactly_match
 csharp_style_prefer_pattern_matching = true
 
 ; Naming conventions (enforced in src/: see the [src/**/*.cs] section)
-; â€” const fields: PascalCase
+; — const fields: PascalCase
 dotnet_naming_rule.constant_fields_should_be_pascal_case.severity = suggestion
 dotnet_naming_rule.constant_fields_should_be_pascal_case.symbols  = constant_fields
 dotnet_naming_rule.constant_fields_should_be_pascal_case.style    = pascal_case_style
 dotnet_naming_symbols.constant_fields.applicable_kinds   = field
 dotnet_naming_symbols.constant_fields.required_modifiers = const
 dotnet_naming_style.pascal_case_style.capitalization = pascal_case
-; â€” private/internal fields: _camelCase
+; — private/internal fields: _camelCase
 dotnet_naming_rule.pascal_case_for_static_fields.severity = suggestion
 dotnet_naming_rule.pascal_case_for_static_fields.symbols  = static_fields
 dotnet_naming_rule.pascal_case_for_static_fields.style    = pascal_case_style
@@ -122,7 +122,7 @@ dotnet_naming_symbols.private_internal_fields.applicable_kinds = field
 dotnet_naming_symbols.private_internal_fields.applicable_accessibilities = private, internal
 dotnet_naming_style.camel_case_underscore_style.required_prefix = _
 dotnet_naming_style.camel_case_underscore_style.capitalization = camel_case
-; â€” interfaces: IPascalCase
+; — interfaces: IPascalCase
 dotnet_naming_rule.parameters_should_be_camel_case.severity = suggestion
 dotnet_naming_rule.parameters_should_be_camel_case.symbols  = parameters
 dotnet_naming_rule.parameters_should_be_camel_case.style    = camel_case_style
@@ -136,14 +136,14 @@ dotnet_naming_symbols.interfaces.applicable_kinds = interface
 dotnet_naming_style.i_pascal_style.required_prefix = I
 dotnet_naming_style.i_pascal_style.capitalization = pascal_case
 
-; â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-; Diagnostic rules â€” all *.{cs,vb} (global baseline)
+; ════════════════════════════════════════════════════════════════════════════
+; Diagnostic rules — all *.{cs,vb} (global baseline)
 ; Scoped overrides appear in the per-glob sections below.
-; â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+; ════════════════════════════════════════════════════════════════════════════
 
 [*.{cs,vb}]
 
-; â”€â”€ Roslyn / IDE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+; ── Roslyn / IDE ─────────────────────────────────────────────────────────────
 dotnet_diagnostic.IDE0005.severity = warning   ; Remove unnecessary usings
 dotnet_diagnostic.IDE0011.severity = warning   ; Curly braces around blocks
 dotnet_diagnostic.IDE0020.severity = warning   ; Pattern matching (is + cast, with variable)
@@ -169,7 +169,7 @@ dotnet_diagnostic.IDE2000.severity = warning   ; Disallow multiple blank lines
 dotnet_style_allow_multiple_blank_lines_experimental = false
 
 
-; â”€â”€ .NET / CA: naming & design â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+; ── .NET / CA: naming & design ───────────────────────────────────────────────
 dotnet_diagnostic.CA1018.severity = warning   ; Mark attributes with AttributeUsageAttribute
 dotnet_diagnostic.CA1047.severity = warning   ; Do not declare protected member in sealed type
 dotnet_diagnostic.CA1305.severity = warning   ; Specify IFormatProvider
@@ -219,7 +219,7 @@ dotnet_diagnostic.CA1857.severity = warning   ; Constant expected for parameter
 dotnet_diagnostic.CA1858.severity = warning   ; Use StartsWith instead of IndexOf
 dotnet_diagnostic.CA1859.severity = warning ; Use concrete types for non-public members (enforced, #257; lookups are FrozenDictionary)
 dotnet_diagnostic.CA1873.severity = warning    ; No log argument evaluated for a disabled level
-dotnet_diagnostic.CA2007.severity = silent    ; ConfigureAwait â€” supported hosts have no SynchronizationContext; consumers must not block on Kaleido async APIs (docs/PATTERNS.md â†’ Async)
+dotnet_diagnostic.CA2007.severity = silent    ; ConfigureAwait — supported hosts have no SynchronizationContext; consumers must not block on Kaleido async APIs (docs/PATTERNS.md → Async)
 dotnet_diagnostic.CA2008.severity = warning   ; Do not create tasks without TaskScheduler
 dotnet_diagnostic.CA2009.severity = warning   ; Don't call ToImmutableCollection on ImmutableCollection
 dotnet_diagnostic.CA2011.severity = warning   ; Avoid infinite recursion
@@ -243,16 +243,16 @@ dotnet_diagnostic.CA1000.severity = warning
 ; SYSLIB1054: Use LibraryImportAttribute instead of DllImportAttribute
 dotnet_diagnostic.SYSLIB1054.severity = warning
 
-; â”€â”€ Meziantou / Roslynator â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+; ── Meziantou / Roslynator ───────────────────────────────────────────────────
 dotnet_diagnostic.MA0002.severity = warning   ; Use IEqualityComparer/IComparer overload
-dotnet_diagnostic.MA0004.severity = none      ; StringComparison â€” CA1862 covers the real cases
+dotnet_diagnostic.MA0004.severity = none      ; StringComparison — CA1862 covers the real cases
 dotnet_diagnostic.MA0006.severity = warning   ; Use string.Equals for ordinal comparisons
 dotnet_diagnostic.MA0016.severity = warning   ; Prefer collection abstraction over concrete type
 dotnet_diagnostic.MA0037.severity = warning    ; Remove empty statements (enforced, #257)
 dotnet_diagnostic.MA0048.severity = none ; File name must match type name - off: small related types (data records, an interface and its implementation) share a file on purpose; a type with behavior gets its own file through KAL0019 (#404)
 dotnet_diagnostic.MA0051.severity = warning    ; Method is too long (over 60 lines): split it into named steps
 
-; RCS1194: Kaleido exceptions require a 'code' parameter by design â€” the BCL
+; RCS1194: Kaleido exceptions require a 'code' parameter by design — the BCL
 ; ctor triad would allow Code-less instances, breaking the hierarchy's invariant
 dotnet_diagnostic.RCS1194.severity = none
 

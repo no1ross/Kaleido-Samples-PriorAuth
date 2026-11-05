@@ -78,13 +78,13 @@ builder.Services.AddHttpClient("PriorAuthEventCollector", client =>
         ?? "http://localhost:8086"));
 
 builder.Services.AddKaleido(builder.Configuration, new()
-    {
-        ServiceName = "radiology",
-        Assemblies = [typeof(Program).Assembly, typeof(RadiologyDbContext).Assembly],
-        TypeFilter = type => type.Namespace?.StartsWith("Kaleido.Samples.PriorAuth.Radiology", StringComparison.Ordinal) ?? false,
-        AuthorizationMode = KaleidoAuthorizationMode.ZeroTrust,
-        DefaultAuthorization = new(null, ["radiology"]),
-    })
+{
+    ServiceName = "radiology",
+    Assemblies = [typeof(Program).Assembly, typeof(RadiologyDbContext).Assembly],
+    TypeFilter = type => type.Namespace?.StartsWith("Kaleido.Samples.PriorAuth.Radiology", StringComparison.Ordinal) ?? false,
+    AuthorizationMode = KaleidoAuthorizationMode.ZeroTrust,
+    DefaultAuthorization = new(null, ["radiology"]),
+})
     // Process state, Kaleido's outbox and idempotent requests in one SQLite database: a step's state
     // and its event commit together (ADR 0023); a relay publishes its events (Common/PriorAuthStores).
     .AddPriorAuthStores("RadiologyProcess")
