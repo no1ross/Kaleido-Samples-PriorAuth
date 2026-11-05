@@ -51,7 +51,8 @@ builder.Services.AddScoped<RequestingProviderSearchClient>();
 builder.Services.AddScoped<HistoryClient>();
 
 
-// Dev-token auth (sample stand-in for a real IdP); outgoing Kaleido calls are authorized by\n// DevCallCredentialProvider (registered on the Kaleido builder below).
+// Dev-token auth (sample stand-in for a real IdP); outgoing Kaleido calls get their tokens from
+// DevTokenExchangeHandler (registered on the Kaleido builder below).
 builder.Services.AddDevAuth();
 
 builder.Services.AddCors(options =>
@@ -94,9 +95,9 @@ builder.Services.AddKaleido(builder.Configuration, new()
     // Sample: return framework diagnostics (e.g. pro_step_not_available) in frameworkMessages.
     .AddHttp(new() { IncludeFrameworkMessages = true })
     .AddHttpClients()
-    // Outgoing calls: an on-behalf-of dev token for the caller (user + roles + this service as actor),
-    // a service token for the service's own calls (ADR 0022).
-    .AddCallCredentials<DevCallCredentialProvider>()
+    // Outgoing calls (Kaleido:OnBehalfOfCalls = Exchange): a dev token exchanged for the caller (user +
+    // roles + this service as actor), the service's own token for its own calls (no1ross/Kaleido#574).
+    .AddKaleidoClientHandler<DevTokenExchangeHandler>()
     .AddOpenTelemetry();
 
 var app = builder.Build();

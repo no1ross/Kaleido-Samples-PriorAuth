@@ -62,10 +62,10 @@ builder.Services.AddKaleido(builder.Configuration, new()
     // Observability middleware so errors render as Kaleido error JSON.
     .AddHttp()
     .AddHttpClients()
-    // Tool calls send the agent's user's own token unchanged (every service accepts the dev tokens);
-    // the registry clients' service token below is kept for the router's own registry fetches.
-    // Not the services' provider: an actor on agent calls would satisfy InternalCaller (ADR 0022).
-    .ForwardCallerToken()
+    // Tool calls carry a dev token exchanged for the agent's user (Kaleido:OnBehalfOfCalls = Exchange, which
+    // AddMcp() requires: the agent's token is never passed through). DevAuth:ExchangeActsAs = User: the token
+    // names no actor, which on agent calls would satisfy InternalCaller (no1ross/Kaleido#574).
+    .AddKaleidoClientHandler<DevTokenExchangeHandler>()
     // AI agents (MCP clients) get the aggregate as tools at /mcp, filtered per caller, and every
     // tool runs as the agent's user — the router's service token is never used for them.
     .AddMcp(new() { ServerName = "priorauth" })
