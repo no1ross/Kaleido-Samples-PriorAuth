@@ -1,4 +1,3 @@
-using Kaleido.Http.Processor;
 using Kaleido.Samples.PriorAuth.FunctionalTests.Hosting;
 using Kaleido.Samples.PriorAuth.History.Data;
 using Microsoft.EntityFrameworkCore;
@@ -18,23 +17,23 @@ public sealed class PriorAuthRequestTests(PriorAuthHosts hosts)
         var member = await flow.StartWithMemberAsync();
 
         var handoff = (await flow.CaptureServiceAsync()).Completed;
+        Assert.Equal(ProcessExecutionState.HandOff, handoff.State);
         Assert.Equal("radiology", handoff.TargetProcessorName);
 
-        // The hand-off answers with Radiology's next step, its questions and its URL: no second call (#27).
-        Assert.Equal(nameof(RadiologySteps.CaptureMriInfoStep), handoff.RequiredStep?.Name);
-        Assert.NotNull(handoff.RequiredStep?.InformationRequest?.ExchangeId);
-        Assert.StartsWith("/radiology/", handoff.RequiredStep?.ExecuteUrl, StringComparison.Ordinal);
+        // The hand-off answers with Radiology's next step and its questions without a second call (#27).
+        Assert.Equal(nameof(RadiologySteps.CaptureMriInfoStep), handoff.RequiredStep);
+        Assert.NotNull(handoff.RequiredInformationRequest?.ExchangeId);
 
         await flow.AnswerMriQuestionsAsync();
         await flow.CaptureRequestingProviderAsync();
 
         var servicing = await flow.CaptureServicingProviderAsync();
-        Assert.Equal(nameof(RadiologySteps.CaptureClinicalInfoStep), servicing.RequiredStep?.Name);
+        Assert.Equal(nameof(RadiologySteps.CaptureClinicalInfoStep), servicing.RequiredStep);
 
         await flow.AnswerClinicalQuestionsAsync();
         var submitted = await flow.ReviewAndSubmitAsync();
 
-        Assert.Equal(StepExecutionStatus.Completed, submitted.Status);
+        Assert.Equal(StepExecutionStatus.Completed, Assert.Single(submitted.Steps).ExecutionStatus);
 
         var record = await HistoryRecordAsync(flow.ProcessId);
         Assert.Equal(PriorAuthorizationStatus.Submitted, record.Status);
@@ -61,8 +60,8 @@ public sealed class PriorAuthRequestTests(PriorAuthHosts hosts)
             DateOfService = PriorAuthFlow.DateOfService
         });
 
-        Assert.Equal(StepExecutionStatus.Pending, call.Response?.Status);
-        Assert.Contains("pro_process_ended", call.Response?.FrameworkMessages.Select(x => x.Code) ?? []);
+        Assert.Equal(StepExecutionStatus.Pending, call.Step?.ExecutionStatus);
+        Assert.Contains("pro_process_ended", call.Step?.RuntimeMessages.Select(x => x.Code) ?? []);
     }
 
     [Fact]
@@ -88,7 +87,7 @@ public sealed class PriorAuthRequestTests(PriorAuthHosts hosts)
 
         var call = await flow.CaptureServiceAsync();
 
-        Assert.NotEqual(StepExecutionStatus.Completed, call.Response?.Status);
+        Assert.NotEqual(StepExecutionStatus.Completed, call.Step?.ExecutionStatus);
         Assert.Null(call.Response?.TargetProcessorName);
     }
 
@@ -107,8 +106,8 @@ public sealed class PriorAuthRequestTests(PriorAuthHosts hosts)
             DateOfService = PriorAuthFlow.DateOfService
         });
 
-        Assert.NotEqual(StepExecutionStatus.Completed, call.Response?.Status);
-        Assert.Contains("pro_step_not_available", call.Raw, StringComparison.Ordinal);
+        Assert.Equal(StepExecutionStatus.Pending, call.Step?.ExecutionStatus);
+        Assert.Contains("pro_step_not_available", call.Step?.RuntimeMessages.Select(x => x.Code) ?? []);
     }
 
     [Fact]
@@ -126,7 +125,7 @@ public sealed class PriorAuthRequestTests(PriorAuthHosts hosts)
             Items = Answers.For(request, ("ConfirmCt", "true"))
         })).Completed;
 
-        Assert.Contains(confirmed.AvailableSteps, x => x.Name == nameof(RadiologySteps.CaptureRequestingProviderStep));
+        Assert.Contains(confirmed.AvailableSteps, x => x == nameof(RadiologySteps.CaptureRequestingProviderStep));
     }
 
     [Fact]

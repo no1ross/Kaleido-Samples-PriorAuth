@@ -14,7 +14,8 @@ public sealed record CaptureRequestedServiceStep : IProcessStep
     [Description("The procedure code of the service that needs to be rendered, found with Procedure Codes from what the caller describes or the code they give.")]
     [Display(Name = "Requested service", Prompt = "What service needs to be rendered?")]
     [Lookup(
-        Service = "codeset",
+        ServiceName = "codeset",
+        ServiceVersion = "1",
         Source = nameof(ProcedureCodeQueryContextSource),
         Field = "CodeValue",
         Display = ["CodeValue", "ShortDescription", "CodeSystem", "RequiresAuthorization"])]
@@ -23,7 +24,8 @@ public sealed record CaptureRequestedServiceStep : IProcessStep
     [Required]
     [Description("The code system (CPT, HCPCS) of the same Procedure Codes result.")]
     [Lookup(
-        Service = "codeset",
+        ServiceName = "codeset",
+        ServiceVersion = "1",
         Source = nameof(ProcedureCodeQueryContextSource),
         Field = "CodeSystem")]
     public required ProcedureCodeSystem CodeSystem { get; init; }

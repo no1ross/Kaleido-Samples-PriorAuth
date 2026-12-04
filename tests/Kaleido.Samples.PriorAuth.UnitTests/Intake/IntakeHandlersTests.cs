@@ -1,4 +1,3 @@
-using Kaleido.Http.Processor;
 using Kaleido.Samples.PriorAuth.CodeSet.Queryable.Contexts;
 using Kaleido.Samples.PriorAuth.Configuration.Queryable.Contexts;
 using Kaleido.Samples.PriorAuth.History.Process.Steps;
@@ -54,6 +53,7 @@ public sealed class IntakeHandlersTests : IDisposable
 
         Assert.True(result.Succeeded);
         Assert.Equal(typeof(CaptureMemberStep), result.RequiredStep);
+        Assert.Equal("1", Assert.Single(_kaleido.SentQueries).Version);
     }
 
     [Fact]
@@ -76,6 +76,8 @@ public sealed class IntakeHandlersTests : IDisposable
         Assert.Single(_database.NewContext().IntakeSessions, x => x.ProcessId == _context.ProcessId);
         var recorded = Assert.IsType<UpsertPriorAuthRecordStep>(Assert.Single(_kaleido.SentSteps).Step);
         Assert.Equal(PriorAuthorizationStatus.Draft, recorded.Status);
+        Assert.Equal("1", Assert.Single(_kaleido.SentSteps).Version);
+        Assert.Equal(_context.ProcessId, Assert.Single(_kaleido.SentSteps).ProcessId);
     }
 
     [Fact]
@@ -136,6 +138,9 @@ public sealed class IntakeHandlersTests : IDisposable
 
         Assert.True(result.Rejected);
         Assert.Contains(result.Messages, x => x.Code == "PROCESSOR_NOT_FOUND_FOR_CODE");
+        var query = Assert.IsType<QueryRequest>(_kaleido.SentQueries.Single(x => x.Client == "codeset").Request);
+        Assert.Equal("codeSystem", query.Query?.Filter?.Condition?.Field);
+        Assert.Equal(ProcedureCodeSystem.Cpt, Assert.Single(query.Query?.Filter?.Condition?.Values ?? []));
     }
 
     [Fact]
@@ -151,6 +156,8 @@ public sealed class IntakeHandlersTests : IDisposable
         Assert.True(result.Succeeded);
         Assert.Equal("radiology", result.HandOffContinuation?.TargetProcessorName);
         var start = Assert.IsType<StartRadiologyIntakeStep>(_kaleido.SentSteps.Single(x => x.Client == "radiology").Step);
+        Assert.Equal("1", _kaleido.SentSteps.Single(x => x.Client == "radiology").Version);
+        Assert.Equal(_context.ProcessId, _kaleido.SentSteps.Single(x => x.Client == "radiology").ProcessId);
         Assert.Equal(member.MemberId, start.MemberId);
         Assert.Equal(DateOfService, start.DateOfService);
         Assert.Equal("73721", start.CodeValue);

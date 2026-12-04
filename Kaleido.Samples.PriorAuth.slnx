@@ -17,18 +17,17 @@
   <Folder Name="/src/">
     <Project Path="src/Common/Kaleido.Samples.PriorAuth.Common.csproj" />
     <Project Path="src/EventCollector/Kaleido.Samples.PriorAuth.EventCollector.csproj" />
-    <Project Path="src/Router/Kaleido.Samples.PriorAuth.Router.csproj" />
     <Project Path="src/Seeder/Kaleido.Samples.PriorAuth.Seeder.csproj" />
   </Folder>
-  <Folder Name="/src/Services/">
-    <Project Path="src/Services/CodeSet/Kaleido.Samples.PriorAuth.CodeSet.csproj" />
-    <Project Path="src/Services/Configuration/Kaleido.Samples.PriorAuth.Configuration.csproj" />
-    <Project Path="src/Services/History/Kaleido.Samples.PriorAuth.History.csproj" />
-    <Project Path="src/Services/Intake/Kaleido.Samples.PriorAuth.Intake.csproj" />
-    <Project Path="src/Services/Member/Kaleido.Samples.PriorAuth.Member.csproj" />
-    <Project Path="src/Services/Provider/Kaleido.Samples.PriorAuth.Provider.csproj" />
-    <Project Path="src/Services/Radiology/Kaleido.Samples.PriorAuth.Radiology.csproj" />
-    <Project Path="src/Services/ReferenceData/Kaleido.Samples.PriorAuth.ReferenceData.csproj" />
+  <Folder Name="/Direct/Services/">
+    <Project Path="src/Services/CodeSet/Kaleido.Samples.PriorAuth.Direct.CodeSet.csproj" />
+    <Project Path="src/Services/Configuration/Kaleido.Samples.PriorAuth.Direct.Configuration.csproj" />
+    <Project Path="src/Services/History/Kaleido.Samples.PriorAuth.Direct.History.csproj" />
+    <Project Path="src/Services/Intake/Kaleido.Samples.PriorAuth.Direct.Intake.csproj" />
+    <Project Path="src/Services/Member/Kaleido.Samples.PriorAuth.Direct.Member.csproj" />
+    <Project Path="src/Services/Provider/Kaleido.Samples.PriorAuth.Direct.Provider.csproj" />
+    <Project Path="src/Services/Radiology/Kaleido.Samples.PriorAuth.Direct.Radiology.csproj" />
+    <Project Path="src/Services/ReferenceData/Kaleido.Samples.PriorAuth.Direct.ReferenceData.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />

@@ -8,9 +8,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
-    <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="Swashbuckle.AspNetCore" />
@@ -21,17 +18,22 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Using Include="Kaleido.Processor" />
-    <Using Include="Kaleido.Processor.Execution" />
+    <Using Include="Kaleido.Process" />
+    <Using Include="Kaleido.Process.Execution" />
+    <Using Include="Kaleido.Registry" />
   		<Using Include="Kaleido.Queryable.Query" />
 </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Kaleido" />
-    <PackageReference Include="Kaleido.Http.Abstractions" />
+    <PackageReference Include="Kaleido.Process" />
+    <PackageReference Include="Kaleido.Process.Client" />
+    <PackageReference Include="Kaleido.Queryable" />
+    <PackageReference Include="Kaleido.Queryable.Client" />
+    <PackageReference Include="Kaleido.Eventing" />
+    <PackageReference Include="Kaleido.Http" />
     <PackageReference Include="Kaleido.Http.Client" />
     <PackageReference Include="Kaleido.Provider.SQLite" />
-    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
   </ItemGroup>
 
 </Project>

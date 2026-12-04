@@ -1,3 +1,4 @@
+using Kaleido.Eventing;
 using Kaleido.Exceptions;
 using Kaleido.Provider.SQLite;
 using Kaleido.Samples.PriorAuth.Compliance;
@@ -24,16 +25,13 @@ public static class PriorAuthStores
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        var connectionString =
-            builder.Configuration.GetConnectionString(connectionName)
+        _ = builder.Configuration.GetConnectionString(connectionName)
             ?? throw new KaleidoConfigurationException(
                 PriorAuthErrorCodes.MissingConnectionString,
                 $"ConnectionStrings:{connectionName} is required.");
 
         return builder
-            .AddSqliteContextStore(connectionString)
-            .AddSqliteOutboxStore(connectionString)
-            .AddSqliteIdempotencyStore(connectionString)
+            .AddSqliteProviders(connectionName)
             .AddOutboxRelay<HttpEventPublisher>();
     }
 

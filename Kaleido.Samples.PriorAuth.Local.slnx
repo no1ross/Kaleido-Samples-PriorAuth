@@ -13,35 +13,139 @@
     <File Path=".gitignore" />
     <File Path="AGENTS.md" />
   </Folder>
-  <Folder Name="/Kaleido/">
-    <Project Path="../Kaleido/src/Kaleido.Http.Abstractions/Kaleido.Http.Abstractions.csproj" />
-    <Project Path="../Kaleido/src/Kaleido.Http.Client/Kaleido.Http.Client.csproj" />
-    <Project Path="../Kaleido/src/Kaleido.Http.Mcp/Kaleido.Http.Mcp.csproj" />
-    <Project Path="../Kaleido/src/Kaleido.Http.Registry/Kaleido.Http.Registry.csproj" />
-    <Project Path="../Kaleido/src/Kaleido.Http/Kaleido.Http.csproj" />
-    <Project Path="../Kaleido/src/Kaleido.Observability.OpenTelemetry/Kaleido.Observability.OpenTelemetry.csproj" />
-    <Project Path="../Kaleido/src/Kaleido.Provider.SQLite/Kaleido.Provider.SQLite.csproj" />
-    <Project Path="../Kaleido/src/Kaleido/Kaleido.csproj" />
+  <Folder Name="/Kaleido/Core/">
+    <Project Path="../Kaleido/src/Core/Kaleido/Kaleido.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Core/Kaleido.Contracts/Kaleido.Contracts.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/Kaleido/Events/">
+    <Project Path="../Kaleido/src/Events/Kaleido.Eventing/Kaleido.Eventing.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/Kaleido/Process/">
+    <Project Path="../Kaleido/src/Capabilities/Process/Kaleido.Process/Kaleido.Process.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Capabilities/Process/Kaleido.Process.Client/Kaleido.Process.Client.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Capabilities/Process/Kaleido.Process.Server/Kaleido.Process.Server.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Capabilities/Process/Kaleido.Process.Http/Kaleido.Process.Http.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Capabilities/Process/Kaleido.Process.Http.Server/Kaleido.Process.Http.Server.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Capabilities/Process/Kaleido.Process.Http.Client/Kaleido.Process.Http.Client.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/Kaleido/Queryable/">
+    <Project Path="../Kaleido/src/Capabilities/Queryable/Kaleido.Queryable/Kaleido.Queryable.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Capabilities/Queryable/Kaleido.Queryable.Client/Kaleido.Queryable.Client.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Capabilities/Queryable/Kaleido.Queryable.Http/Kaleido.Queryable.Http.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Capabilities/Queryable/Kaleido.Queryable.Http.Server/Kaleido.Queryable.Http.Server.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Capabilities/Queryable/Kaleido.Queryable.Http.Client/Kaleido.Queryable.Http.Client.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/Kaleido/Registry/">
+    <Project Path="../Kaleido/src/Capabilities/Registry/Kaleido.Registry/Kaleido.Registry.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Capabilities/Registry/Kaleido.Registry.Server/Kaleido.Registry.Server.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Capabilities/Registry/Kaleido.Registry.Client/Kaleido.Registry.Client.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Capabilities/Registry/Kaleido.Registry.Http/Kaleido.Registry.Http.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Capabilities/Registry/Kaleido.Registry.Http.Server/Kaleido.Registry.Http.Server.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Capabilities/Registry/Kaleido.Registry.Http.Client/Kaleido.Registry.Http.Client.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/Kaleido/Http/">
+    <Project Path="../Kaleido/src/Transports/Kaleido.Server/Kaleido.Server.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Transports/Http/Kaleido.Http/Kaleido.Http.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Transports/Http/Kaleido.Http.Server/Kaleido.Http.Server.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Transports/Http/Kaleido.Http.Client/Kaleido.Http.Client.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/Kaleido/Hosting/">
+    <Project Path="../Kaleido/src/Composed/Hosts/Kaleido.Hosting/Kaleido.Hosting.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Composed/Hosts/Kaleido.Hosting.Http/Kaleido.Hosting.Http.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Composed/Libraries/Kaleido.Clients/Kaleido.Clients.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Composed/Libraries/Kaleido.Clients.Http/Kaleido.Clients.Http.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/Kaleido/Providers/">
+    <Project Path="../Kaleido/src/Providers/Kaleido.Provider/Kaleido.Provider.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/src/Providers/Kaleido.Provider.SQLite/Kaleido.Provider.SQLite.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/Kaleido/Observability/">
+    <Project Path="../Kaleido/src/Observability/Observability.OpenTelemetry/Kaleido.Observability.OpenTelemetry.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
   </Folder>
   <Folder Name="/Kaleido/analyzers/">
-    <Project Path="../Kaleido/tools/analyzers/Kaleido.Analyzers.Source/Kaleido.Analyzers.Source.csproj" />
-    <Project Path="../Kaleido/tools/analyzers/Kaleido.Analyzers/Kaleido.Analyzers.csproj" />
+    <Project Path="../Kaleido/tools/analyzers/Kaleido.Analyzers.Source/Kaleido.Analyzers.Source.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
+    <Project Path="../Kaleido/tools/analyzers/Kaleido.Analyzers/Kaleido.Analyzers.csproj">
+      <Build Solution="*|*" Project="false" />
+    </Project>
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Common/Kaleido.Samples.PriorAuth.Common.csproj" />
     <Project Path="src/EventCollector/Kaleido.Samples.PriorAuth.EventCollector.csproj" />
-    <Project Path="src/Router/Kaleido.Samples.PriorAuth.Router.csproj" />
     <Project Path="src/Seeder/Kaleido.Samples.PriorAuth.Seeder.csproj" />
   </Folder>
-  <Folder Name="/src/Services/">
-    <Project Path="src/Services/CodeSet/Kaleido.Samples.PriorAuth.CodeSet.csproj" />
-    <Project Path="src/Services/Configuration/Kaleido.Samples.PriorAuth.Configuration.csproj" />
-    <Project Path="src/Services/History/Kaleido.Samples.PriorAuth.History.csproj" />
-    <Project Path="src/Services/Intake/Kaleido.Samples.PriorAuth.Intake.csproj" />
-    <Project Path="src/Services/Member/Kaleido.Samples.PriorAuth.Member.csproj" />
-    <Project Path="src/Services/Provider/Kaleido.Samples.PriorAuth.Provider.csproj" />
-    <Project Path="src/Services/Radiology/Kaleido.Samples.PriorAuth.Radiology.csproj" />
-    <Project Path="src/Services/ReferenceData/Kaleido.Samples.PriorAuth.ReferenceData.csproj" />
+  <Folder Name="/Direct/Services/">
+    <Project Path="src/Services/CodeSet/Kaleido.Samples.PriorAuth.Direct.CodeSet.csproj" />
+    <Project Path="src/Services/Configuration/Kaleido.Samples.PriorAuth.Direct.Configuration.csproj" />
+    <Project Path="src/Services/History/Kaleido.Samples.PriorAuth.Direct.History.csproj" />
+    <Project Path="src/Services/Intake/Kaleido.Samples.PriorAuth.Direct.Intake.csproj" />
+    <Project Path="src/Services/Member/Kaleido.Samples.PriorAuth.Direct.Member.csproj" />
+    <Project Path="src/Services/Provider/Kaleido.Samples.PriorAuth.Direct.Provider.csproj" />
+    <Project Path="src/Services/Radiology/Kaleido.Samples.PriorAuth.Direct.Radiology.csproj" />
+    <Project Path="src/Services/ReferenceData/Kaleido.Samples.PriorAuth.Direct.ReferenceData.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />

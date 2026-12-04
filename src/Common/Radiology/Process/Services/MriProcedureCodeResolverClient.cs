@@ -1,5 +1,6 @@
-using System.Text.Json;
-using Kaleido.Http.Queryable;
+using Kaleido.Queryable;
+using Kaleido.Queryable.Client;
+using Kaleido.Queryable.Query;
 using Kaleido.Samples.PriorAuth.Configuration.Queryable.Contexts;
 
 namespace Kaleido.Samples.PriorAuth.Radiology.Process.Services;
@@ -16,70 +17,17 @@ public sealed class MriProcedureCodeResolverClient(
         CancellationToken cancellationToken)
     {
         var result = await queryableClientFactory
-            .GetClient("Configuration")
+            .GetClient("configuration", "1")
             .QuerySourceAsync<MriProcedureCodeRuleQueryContext>(
                 "MriProcedureCodeRuleQueryContextSource",
-                new QueryApiRequest
-                {
-                    Query = new QueryApiBody
-                    {
-                        Filter = new QueryApiFilterNode
-                        {
-                            Group = new QueryApiFilterGroup
-                            {
-                                Operator = "and",
-                                Filters =
-                                [
-                                    new QueryApiFilterNode
-                                    {
-                                        Condition = new QueryApiFilterCondition
-                                        {
-                                            Field = "SelectedCodeSystem",
-                                            Operator = "equals",
-                                            Values = [JsonSerializer.SerializeToElement(selectedCodeSystem.ToString())]
-                                        }
-                                    },
-                                    new QueryApiFilterNode
-                                    {
-                                        Condition = new QueryApiFilterCondition
-                                        {
-                                            Field = "SelectedCodeValue",
-                                            Operator = "equals",
-                                            Values = [JsonSerializer.SerializeToElement(selectedCodeValue)]
-                                        }
-                                    },
-                                    new QueryApiFilterNode
-                                    {
-                                        Condition = new QueryApiFilterCondition
-                                        {
-                                            Field = "BodyPart",
-                                            Operator = "equals",
-                                            Values = [JsonSerializer.SerializeToElement(bodyPart.ToString())]
-                                        }
-                                    },
-                                    new QueryApiFilterNode
-                                    {
-                                        Condition = new QueryApiFilterCondition
-                                        {
-                                            Field = "Laterality",
-                                            Operator = "equals",
-                                            Values = [JsonSerializer.SerializeToElement(laterality.ToString())]
-                                        }
-                                    },
-                                    new QueryApiFilterNode
-                                    {
-                                        Condition = new QueryApiFilterCondition
-                                        {
-                                            Field = "Contrast",
-                                            Operator = "equals",
-                                            Values = [JsonSerializer.SerializeToElement(contrast.ToString())]
-                                        }
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                },
+                new QueryRequest(new QueryBody(
+                    Filter: QueryFilterNode.CreateGroup(
+                        LogicalOperator.And,
+                        QueryFilterNode.CreateCondition("selectedCodeSystem", FilterOperator.Equals, selectedCodeSystem),
+                        QueryFilterNode.CreateCondition("selectedCodeValue", FilterOperator.Equals, selectedCodeValue),
+                        QueryFilterNode.CreateCondition("bodyPart", FilterOperator.Equals, bodyPart),
+                        QueryFilterNode.CreateCondition("laterality", FilterOperator.Equals, laterality),
+                        QueryFilterNode.CreateCondition("contrast", FilterOperator.Equals, contrast)))),
                 cancellationToken);
 
         return result.Results.SingleOrDefault();

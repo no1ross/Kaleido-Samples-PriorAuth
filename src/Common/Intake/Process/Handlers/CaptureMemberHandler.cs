@@ -1,4 +1,4 @@
-using Kaleido.Http.Client;
+using Kaleido.Http.Client.Transport;
 using Kaleido.Samples.PriorAuth.History.Process;
 using Kaleido.Samples.PriorAuth.Intake.Data;
 using Kaleido.Samples.PriorAuth.Intake.Data.Entities;

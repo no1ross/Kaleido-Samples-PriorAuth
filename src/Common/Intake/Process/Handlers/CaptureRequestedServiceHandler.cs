@@ -1,5 +1,6 @@
-using Kaleido.Http.Client;
-using Kaleido.Http.Processor;
+using Kaleido.Http.Client.Transport;
+using Kaleido.Process;
+using Kaleido.Process.Client;
 using Kaleido.Samples.PriorAuth.History.Process;
 using Kaleido.Samples.PriorAuth.Intake.Data;
 using Kaleido.Samples.PriorAuth.Intake.Data.Entities;
@@ -106,7 +107,7 @@ public sealed class CaptureRequestedServiceHandler(
             // Start the downstream process with whatever member info we have (may be null if member not captured yet)
             var downstreamResult =
                 await processClientFactory
-                    .GetClient(processorName)
+                    .GetClient(processorName.ToLowerInvariant(), "1")
                     .ExecuteStepAsync(
                         new StartRadiologyIntakeStep
                         {
@@ -119,17 +120,20 @@ public sealed class CaptureRequestedServiceHandler(
                             Laterality = processStep.Laterality,
                             Contrast = processStep.Contrast
                         },
+                        context.ProcessId,
+                        null,
                         cancellationToken);
 
             // Kaleido refuses a hand-off with an answer whose step did not complete (pro_invalid_hand_off).
-            if (downstreamResult.Status != StepExecutionStatus.Completed)
+            var outcome = downstreamResult.Steps.SingleOrDefault(x => x.StepName == nameof(StartRadiologyIntakeStep));
+            if (outcome?.ExecutionStatus != StepExecutionStatus.Completed)
             {
                 return ProcessStepHandlerResult.Reject(
-                    downstreamResult.BusinessMessages.ToArray());
+                    outcome?.BusinessMessages.ToArray() ?? []);
             }
 
             // The hand-off answers with Radiology's next steps, so the caller continues there (#27).
-            return ProcessStepHandlerResult.HandOff(processorName, downstreamResult);
+            return ProcessStepHandlerResult.HandOff(processorName, downstreamResult, nameof(StartRadiologyIntakeStep));
         }
         catch (KaleidoHttpClientException ex)
         {

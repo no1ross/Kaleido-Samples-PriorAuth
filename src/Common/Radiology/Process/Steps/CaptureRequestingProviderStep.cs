@@ -21,7 +21,7 @@ public sealed record CaptureRequestingProviderStep : IProcessStep
     [Description("The requesting provider, found with Requesting Provider Search (scoped to this request) from the provider name, NPI or location the caller gives.")]
     [Display(Name = "Requesting provider", Prompt = "Who is the requesting provider?")]
     [Lookup(
-        Service = "radiology",
+        ServiceName = "radiology", ServiceVersion = "1",
         Source = nameof(RequestingProviderSearchSource),
         Field = "ProviderId",
         Display = ["ProviderName", "LocationName", "City", "StateCode", "PrimaryNpi", "IsInNetwork"])]
@@ -29,6 +29,6 @@ public sealed record CaptureRequestingProviderStep : IProcessStep
 
     [Required]
     [Description("The provider's location from the same Requesting Provider Search result.")]
-    [Lookup(Service = "radiology", Source = nameof(RequestingProviderSearchSource), Field = "ProviderLocationId")]
+    [Lookup(ServiceName = "radiology", ServiceVersion = "1", Source = nameof(RequestingProviderSearchSource), Field = "ProviderLocationId")]
     public required Guid ProviderLocationId { get; init; }
 }

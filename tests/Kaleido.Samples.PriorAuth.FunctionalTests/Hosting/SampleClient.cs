@@ -2,8 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Kaleido.Http;
-using Kaleido.Http.Processor;
-using Kaleido.Http.Queryable;
+using Kaleido.Queryable.Http;
 
 namespace Kaleido.Samples.PriorAuth.FunctionalTests.Hosting;
 
@@ -20,25 +19,25 @@ public sealed class SampleClient(PriorAuthHosts hosts, Persona? persona)
 
     public async Task<StepCall> ExecuteAsync(string service, IProcessStep step)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"/{service}/processes/steps/{step.GetType().Name.ToLowerInvariant()}")
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/processes/steps/{step.GetType().Name.ToLowerInvariant()}")
         {
             Content = JsonContent.Create(new { processStep = (object)step }, options: Json)
         };
 
-        var call = await SendAsync<StepExecutionResponse<JsonElement>>(service, request);
+        var call = await SendAsync<ProcessResult>(service, request);
 
         if (call.Body is { } response)
         {
             ProcessId ??= response.ProcessId;
         }
 
-        return new StepCall(call.Status, call.Body, call.Raw);
+        return new StepCall(call.Status, call.Body, call.Raw, step.GetType().Name);
     }
 
-    public async Task<ProcessStateResponse> StateAsync(string service)
+    public async Task<ProcessStateSnapshot> StateAsync(string service)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"/{service}/processes/{ProcessId}");
-        var call = await SendAsync<ProcessStateResponse>(service, request);
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/processes/{ProcessId}");
+        var call = await SendAsync<ProcessStateSnapshot>(service, request);
 
         return call.Body ?? throw new InvalidOperationException($"No state for {ProcessId} at {service}: {call.Status} {call.Raw}");
     }
@@ -54,8 +53,8 @@ public sealed class SampleClient(PriorAuthHosts hosts, Persona? persona)
     public async Task<(HttpStatusCode Status, QueryResults? Results, string Raw)> TryQueryAsync(string service, string source, string? view = null, object? parameters = null, QueryApiBody? query = null)
     {
         var path = view is null
-            ? $"/{service}/queryable/{source.ToLowerInvariant()}/query"
-            : $"/{service}/queryable/{source.ToLowerInvariant()}/{view.ToLowerInvariant()}/query";
+            ? $"/queryable/{source.ToLowerInvariant()}/query"
+            : $"/queryable/{source.ToLowerInvariant()}/{view.ToLowerInvariant()}/query";
 
         using var request = new HttpRequestMessage(HttpMethod.Post, path)
         {
@@ -92,10 +91,14 @@ public sealed class SampleClient(PriorAuthHosts hosts, Persona? persona)
 public sealed record QueryResults(IReadOnlyList<JsonElement> Results, int TotalCount);
 
 /// <summary>A step call's HTTP status, its answer (on success), and the raw body (for assertions on errors).</summary>
-public sealed record StepCall(HttpStatusCode Status, StepExecutionResponse<JsonElement>? Response, string Raw)
+public sealed record StepCall(HttpStatusCode Status, ProcessResult? Response, string Raw, string StepName)
 {
-    public StepExecutionResponse<JsonElement> Completed =>
-        Response is { Status: StepExecutionStatus.Completed } response
+    public ProcessResult Completed =>
+        Response is { } response && response.Steps.SingleOrDefault() is
+        { CandidateStatus: StepCandidateStatus.Built, ExecutionStatus: StepExecutionStatus.Completed } outcome
+            && outcome.StepName == StepName
             ? response
             : throw new Xunit.Sdk.XunitException($"The step did not complete: {Status} {Raw}");
+
+    public ProcessStepResult? Step => Response?.Steps.SingleOrDefault();
 }

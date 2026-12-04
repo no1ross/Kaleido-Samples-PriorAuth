@@ -18,7 +18,8 @@ public sealed record RemoveRequestedServiceStep : IProcessStep
     [Description("The requested service to remove, found with Requested Services for this request.")]
     [Display(Name = "Requested service", Prompt = "Which requested service should be removed?")]
     [Lookup(
-        Service = "radiology",
+        ServiceName = "radiology",
+        ServiceVersion = "1",
         Source = nameof(RequestedServiceQueryContextSource),
         Field = "PriorAuthorizationRequestedServiceId",
         Display = ["ResolvedCodeValue", "Description"])]

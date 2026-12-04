@@ -1,4 +1,4 @@
-using Kaleido.Http.Client;
+using Kaleido.Http.Client.Transport;
 using Kaleido.Samples.PriorAuth.History.Process;
 using Kaleido.Samples.PriorAuth.Radiology.Data;
 using Kaleido.Samples.PriorAuth.Radiology.Data.Entities;
@@ -16,19 +16,19 @@ public sealed class CaptureRequestedServiceHandler(
     ProcedureModalityClient procedureModalityClient,
     ConfiguredInformationRequests informationRequests,
     HistoryClient historyClient)
-    : IProcessStepHandler<CaptureRequestedServiceStep, CaptureRequestedServiceResponse>
+    : IProcessStepHandler<CaptureRequestedServiceStep>
 {
-    public Task<ProcessStepHandlerResult<CaptureRequestedServiceResponse>> ExecuteAsync(
+    public Task<ProcessStepHandlerResult> ExecuteAsync(
         CaptureRequestedServiceStep processStep,
         ProcessStepContext context,
         CancellationToken cancellationToken) =>
-        HistoryRecording.InTransactionAsync<ProcessStepHandlerResult<CaptureRequestedServiceResponse>>(
+        HistoryRecording.InTransactionAsync<ProcessStepHandlerResult>(
             dbContext,
             () => RunAsync(processStep, context, cancellationToken),
             _ => ProcessStepHandlerResult.Reject(RadiologyProcessMessages.HistoryNotRecorded(context.ProcessId)),
             cancellationToken);
 
-    private async Task<ProcessStepHandlerResult<CaptureRequestedServiceResponse>> RunAsync(
+    private async Task<ProcessStepHandlerResult> RunAsync(
         CaptureRequestedServiceStep processStep,
         ProcessStepContext context,
         CancellationToken cancellationToken)
@@ -120,20 +120,18 @@ public sealed class CaptureRequestedServiceHandler(
 
             await historyClient.RecordAsync(context.ProcessId, cancellationToken);
 
-            var response = new CaptureRequestedServiceResponse();
-
             return modality switch
             {
                 ProcedureModality.Mri =>
                     await informationRequests.CreateAsync(context.ProcessId, nameof(CaptureMriInfoStep), modality, procedureCode.CodeValue, cancellationToken) is { } mriRequest
-                        ? ProcessStepHandlerResult.Success(response).RequireInformation<CaptureMriInfoStep>(mriRequest)
+                        ? ProcessStepHandlerResult.RequireInformation<CaptureMriInfoStep>(mriRequest)
                         : ProcessStepHandlerResult.Reject(RadiologyProcessMessages.InformationRequestNotConfigured(nameof(CaptureMriInfoStep), modality)),
                 ProcedureModality.Ct =>
                     await informationRequests.CreateAsync(context.ProcessId, nameof(ConfirmCtInsteadOfMriStep), modality, procedureCode.CodeValue, cancellationToken) is { } ctRequest
-                        ? ProcessStepHandlerResult.Success(response).RequireInformation<ConfirmCtInsteadOfMriStep>(ctRequest)
+                        ? ProcessStepHandlerResult.RequireInformation<ConfirmCtInsteadOfMriStep>(ctRequest)
                         : ProcessStepHandlerResult.Reject(RadiologyProcessMessages.InformationRequestNotConfigured(nameof(ConfirmCtInsteadOfMriStep), modality)),
                 _ =>
-                    ProcessStepHandlerResult.Success(response)
+                    ProcessStepHandlerResult.Success()
             };
         }
         catch (KaleidoHttpClientException ex)

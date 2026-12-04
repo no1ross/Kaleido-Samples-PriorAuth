@@ -1,5 +1,6 @@
-using Kaleido.Http.Client;
-using Kaleido.Http.Processor;
+using Kaleido.Http.Client.Transport;
+using Kaleido.Process;
+using Kaleido.Process.Client;
 using Kaleido.Samples.PriorAuth.History.Process;
 using Kaleido.Samples.PriorAuth.History.Process.Steps;
 using Kaleido.Samples.PriorAuth.Intake.Data;
@@ -51,13 +52,13 @@ public sealed class HistoryClient(
         Guid processId,
         CancellationToken cancellationToken)
     {
-        StepExecutionResponse response;
+        ProcessResult response;
 
         try
         {
             response = await processClientFactory
-                .GetClient("History")
-                .ExecuteStepAsync(step, cancellationToken);
+                .GetClient("history", "1")
+                .ExecuteStepAsync(step, processId, null, cancellationToken);
         }
         catch (KaleidoHttpClientException ex)
         {
@@ -66,13 +67,16 @@ public sealed class HistoryClient(
             throw new HistoryNotRecordedException($"History could not be reached: {ex.Message}", ex);
         }
 
-        if (response.Status != StepExecutionStatus.Completed)
+        var outcome = response.Steps.SingleOrDefault(x => x.StepName == nameof(UpsertPriorAuthRecordStep));
+        var status = outcome?.ExecutionStatus ?? StepExecutionStatus.Pending;
+        if (status != StepExecutionStatus.Completed)
         {
-            var reason = string.Join(" ", response.BusinessMessages.Concat(response.FrameworkMessages).Select(x => x.Message));
+            var reason = string.Join(" ", (outcome?.BusinessMessages.Select(x => x.Message) ?? []).Concat(
+                outcome?.RuntimeMessages.Select(x => x.Message) ?? []));
 
-            logger.LogError("History did not record process {ProcessId}: the upsert ended {Status}. {Reason}", processId, response.Status, reason);
+            logger.LogError("History did not record process {ProcessId}: the upsert ended {Status}. {Reason}", processId, status, reason);
 
-            throw new HistoryNotRecordedException($"History did not record the change (status {response.Status}). {reason}".TrimEnd());
+            throw new HistoryNotRecordedException($"History did not record the change (status {status}). {reason}".TrimEnd());
         }
     }
 }

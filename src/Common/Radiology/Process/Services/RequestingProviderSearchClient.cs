@@ -1,6 +1,7 @@
 using Kaleido.Exceptions;
-using Kaleido.Http.Queryable;
 using Kaleido.Queryable;
+using Kaleido.Queryable.Client;
+using Kaleido.Queryable.Query;
 using Kaleido.Samples.PriorAuth.Compliance;
 using Kaleido.Samples.PriorAuth.Provider.Queryable.Parameters;
 using Kaleido.Samples.PriorAuth.Provider.Queryable.ViewSources.Views;
@@ -27,7 +28,7 @@ public sealed class RequestingProviderSearchClient(
     {
         var result = await SearchAsync(
             processId,
-            new QueryBody(Filter: QueryFilterNode.CreateCondition(nameof(RequestingProviderSearchView.ProviderLocationId), FilterOperator.Equals, providerLocationId)),
+            new QueryBody(Filter: QueryFilterNode.CreateCondition("providerLocationId", FilterOperator.Equals, providerLocationId)),
             providerType,
             cancellationToken);
 
@@ -56,19 +57,17 @@ public sealed class RequestingProviderSearchClient(
         }
 
         return await queryableClientFactory
-            .GetClient("Provider")
+            .GetClient("provider", "1")
             .QueryViewAsync<RequestingProviderSearchParameters, RequestingProviderSearchView>(
                 "RequestingProviderQueryContextSource",
                 "RequestingProviderSearchViewSource",
-                new QueryApiRequest<RequestingProviderSearchParameters>
-                {
-                    Parameters = new RequestingProviderSearchParameters
+                new QueryRequest<RequestingProviderSearchParameters>(
+                    new RequestingProviderSearchParameters
                     {
                         PlanId = planId,
                         ProviderType = providerType
                     },
-                    Query = query.ToApiBody()
-                },
+                    query),
                 cancellationToken);
     }
 }

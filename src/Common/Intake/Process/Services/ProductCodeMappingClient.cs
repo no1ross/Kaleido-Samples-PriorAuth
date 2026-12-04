@@ -1,5 +1,6 @@
-using System.Text.Json;
-using Kaleido.Http.Queryable;
+using Kaleido.Queryable;
+using Kaleido.Queryable.Client;
+using Kaleido.Queryable.Query;
 using Kaleido.Samples.PriorAuth.Configuration.Queryable.Contexts;
 
 namespace Kaleido.Samples.PriorAuth.Intake.Process.Services;
@@ -13,24 +14,11 @@ public sealed class ProductCodeMappingClient(
         CancellationToken cancellationToken)
     {
         var result = await queryableClientFactory
-            .GetClient("Configuration")
+            .GetClient("configuration", "1")
             .QuerySourceAsync<ProductCodeMappingQueryContext>(
                 "ProductCodeMappingQueryContextSource",
-                new QueryApiRequest
-                {
-                    Query = new QueryApiBody
-                    {
-                        Filter = new QueryApiFilterNode
-                        {
-                            Condition = new QueryApiFilterCondition
-                            {
-                                Field = "CodeSystem",
-                                Operator = "equals",
-                                Values = [JsonSerializer.SerializeToElement(codeSystem.ToString())]
-                            }
-                        }
-                    }
-                },
+                new QueryRequest(new QueryBody(
+                    Filter: QueryFilterNode.CreateCondition("codeSystem", FilterOperator.Equals, codeSystem))),
                 cancellationToken);
 
         var mapping = result.Results.SingleOrDefault(x =>

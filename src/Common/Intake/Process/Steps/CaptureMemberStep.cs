@@ -15,7 +15,8 @@ public sealed record CaptureMemberStep : IProcessStep
     [Description("The validated member: the same Member Search result the caller picked for Validate Member.")]
     [Display(Name = "Member", Prompt = "What is the member's ID, first and last name, and date of birth?")]
     [Lookup(
-        Service = "member",
+        ServiceName = "member",
+        ServiceVersion = "1",
         Source = nameof(MemberQueryContextSource),
         View = nameof(MemberSearchViewSource),
         Field = "MemberId",
@@ -25,7 +26,8 @@ public sealed record CaptureMemberStep : IProcessStep
     [Required]
     [Description("The member's enrollment (plan coverage) from the same Member Search result.")]
     [Lookup(
-        Service = "member",
+        ServiceName = "member",
+        ServiceVersion = "1",
         Source = nameof(MemberQueryContextSource),
         View = nameof(MemberSearchViewSource),
         Field = "MemberEnrollmentId")]

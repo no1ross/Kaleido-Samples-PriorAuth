@@ -3,8 +3,10 @@ using Kaleido.Samples.PriorAuth.Queryable;
 using Kaleido.Samples.PriorAuth.Compliance;
 using Kaleido;
 using Kaleido.Exceptions;
-using Kaleido.Http;
-using Kaleido.Http.Client;
+using Kaleido.Hosting.Http;
+using Kaleido.Server;
+using Kaleido.Clients.Http;
+using Kaleido.Http.Client.Registration;
 using Kaleido.Observability.OpenTelemetry;
 using Kaleido.Provider.SQLite;
 using Kaleido.Samples.PriorAuth;
@@ -80,11 +82,21 @@ builder.Services.AddHttpClient("PriorAuthEventCollector", client =>
 builder.Services.AddKaleido(builder.Configuration, new()
 {
     ServiceName = "radiology",
+    ServiceVersion = "1",
     Assemblies = [typeof(Program).Assembly, typeof(RadiologyDbContext).Assembly],
     TypeFilter = type => type.Namespace?.StartsWith("Kaleido.Samples.PriorAuth.Radiology", StringComparison.Ordinal) ?? false,
-    AuthorizationMode = KaleidoAuthorizationMode.ZeroTrust,
-    DefaultAuthorization = new(null, ["radiology"]),
 })
+    .AddHttpHosting(new()
+    {
+        Server = new()
+        {
+            AuthorizationMode = KaleidoAuthorizationMode.ZeroTrust,
+            DefaultAuthorization = new(null, ["radiology"]),
+        },
+        // Sample: return framework diagnostics (e.g. pro_step_not_available) in frameworkMessages.
+        ProcessHttp = new() { IncludeFrameworkMessages = true },
+        LocalReaderPolicy = DevAuthPolicies.LocalRegistryReader,
+    })
     // Process state, Kaleido's outbox and idempotent requests in one SQLite database: a step's state
     // and its event commit together (ADR 0023); a relay publishes its events (Common/PriorAuthStores).
     .AddPriorAuthStores("RadiologyProcess")
@@ -92,8 +104,6 @@ builder.Services.AddKaleido(builder.Configuration, new()
     .AddPriorAuthEventRedaction()
     // Full pages are counted with one SELECT COUNT(*) (EF Core's operators, #352).
     .AddPriorAuthEfCoreQueries()
-    // Sample: return framework diagnostics (e.g. pro_step_not_available) in frameworkMessages.
-    .AddHttp(new() { IncludeFrameworkMessages = true })
     .AddHttpClients()
     // Outgoing calls (Kaleido:OnBehalfOfCalls = Exchange): a dev token exchanged for the caller (user +
     // roles + this service as actor), the service's own token for its own calls (no1ross/Kaleido#574).
@@ -108,7 +118,7 @@ app.MapHealthChecks("/health");
 
 app.UseDevAuth();
 
-app.MapKaleidoHttp();
+app.MapKaleido();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {

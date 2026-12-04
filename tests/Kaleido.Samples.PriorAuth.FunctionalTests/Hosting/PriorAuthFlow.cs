@@ -1,6 +1,5 @@
 using System.Text.Json;
-using Kaleido.Http.Processor;
-using Kaleido.Http.Queryable;
+using Kaleido.Queryable.Http;
 using IntakeSteps = Kaleido.Samples.PriorAuth.Intake.Process.Steps;
 using RadiologySteps = Kaleido.Samples.PriorAuth.Radiology.Process.Steps;
 
@@ -30,7 +29,7 @@ public sealed class PriorAuthFlow(SampleClient client)
             DateOfService = DateOfService
         })).Completed;
 
-        Assert.Equal(nameof(IntakeSteps.CaptureMemberStep), validated.RequiredStep?.Name);
+        Assert.Equal(nameof(IntakeSteps.CaptureMemberStep), validated.RequiredStep);
 
         (await client.ExecuteAsync("intake", new IntakeSteps.CaptureMemberStep
         {
@@ -71,7 +70,7 @@ public sealed class PriorAuthFlow(SampleClient client)
     }
 
     /// <summary>Captures a servicing facility in or out of network; returns the step's answer.</summary>
-    public async Task<StepExecutionResponse<JsonElement>> CaptureServicingProviderAsync(bool inNetwork = true)
+    public async Task<ProcessResult> CaptureServicingProviderAsync(bool inNetwork = true)
     {
         var facility = await SearchProvidersAsync("ServicingProviderSearchSource", x => x.GetProperty("isInNetwork").GetBoolean() == inNetwork);
 
@@ -83,7 +82,7 @@ public sealed class PriorAuthFlow(SampleClient client)
     }
 
     /// <summary>Answers the out-of-network questions Radiology requires after an out-of-network facility.</summary>
-    public async Task<StepExecutionResponse<JsonElement>> AnswerOutOfNetworkQuestionsAsync(params (string ItemId, string Value)[] answers)
+    public async Task<ProcessResult> AnswerOutOfNetworkQuestionsAsync(params (string ItemId, string Value)[] answers)
     {
         var request = await RequiredInformationAsync(nameof(RadiologySteps.CaptureOutOfNetworkInfoStep));
 
@@ -98,7 +97,7 @@ public sealed class PriorAuthFlow(SampleClient client)
     /// <summary>Answers every clinical round (X-ray done, no red flags) until the clinical review is done.</summary>
     public async Task AnswerClinicalQuestionsAsync()
     {
-        while ((await client.StateAsync("radiology")).RequiredStep is { Name: nameof(RadiologySteps.CaptureClinicalInfoStep), InformationRequest: { } request })
+        while ((await client.StateAsync("radiology")) is { RequiredStep: nameof(RadiologySteps.CaptureClinicalInfoStep), RequiredInformationRequest: { } request })
         {
             (await client.ExecuteAsync("radiology", new RadiologySteps.CaptureClinicalInfoStep
             {
@@ -110,13 +109,13 @@ public sealed class PriorAuthFlow(SampleClient client)
     }
 
     /// <summary>Reviews the request and confirms the attestation.</summary>
-    public async Task<StepExecutionResponse<JsonElement>> ReviewAndSubmitAsync() =>
+    public async Task<ProcessResult> ReviewAndSubmitAsync() =>
         await SubmitAsync((await client.ExecuteAsync("radiology", new RadiologySteps.ReviewPriorAuthorizationStep())).Completed);
 
     /// <summary>Confirms the attestation <paramref name="review"/> presented.</summary>
-    public async Task<StepExecutionResponse<JsonElement>> SubmitAsync(StepExecutionResponse<JsonElement> review)
+    public async Task<ProcessResult> SubmitAsync(ProcessResult review)
     {
-        var attestation = review.RequiredStep?.InformationRequest ?? throw new InvalidOperationException("Review required no attestation.");
+        var attestation = review.RequiredInformationRequest ?? throw new InvalidOperationException("Review required no attestation.");
 
         return (await client.ExecuteAsync("radiology", new RadiologySteps.SubmitPriorAuthorizationStep
         {
@@ -131,9 +130,9 @@ public sealed class PriorAuthFlow(SampleClient client)
     {
         var state = await client.StateAsync("radiology");
 
-        Assert.Equal(stepName, state.RequiredStep?.Name);
+        Assert.Equal(stepName, state.RequiredStep);
 
-        return state.RequiredStep?.InformationRequest ?? throw new InvalidOperationException($"{stepName} has no information request.");
+        return state.RequiredInformationRequest ?? throw new InvalidOperationException($"{stepName} has no information request.");
     }
 
     private async Task<MemberMatch> FindActiveMemberAsync()

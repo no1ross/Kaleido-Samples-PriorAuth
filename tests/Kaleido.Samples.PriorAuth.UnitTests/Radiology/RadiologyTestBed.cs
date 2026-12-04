@@ -1,4 +1,3 @@
-using Kaleido.Http.Processor;
 using Kaleido.Samples.PriorAuth.Configuration.Queryable.Contexts;
 using Kaleido.Samples.PriorAuth.Configuration.Queryable.ViewSources.Parameters;
 using Kaleido.Samples.PriorAuth.Configuration.Queryable.ViewSources.Views;

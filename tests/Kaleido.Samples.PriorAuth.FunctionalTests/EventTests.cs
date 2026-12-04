@@ -34,7 +34,7 @@ public sealed class EventTests(PriorAuthHosts hosts)
     private async Task<string> MemberNameAsync(Guid processId)
     {
         var list = await hosts.As(Persona.Bob).QueryAsync("history", "PriorAuthRecordQueryContextSource", "PriorAuthRecordListViewSource",
-            query: new Kaleido.Http.Queryable.QueryApiBody { Page = new Kaleido.Http.Queryable.QueryApiPage { Size = 100 } });
+            query: new Kaleido.Queryable.Http.QueryApiBody { Page = new Kaleido.Queryable.Http.QueryApiPage { Size = 100 } });
 
         return list.Results.Single(x => x.GetProperty("processId").GetGuid() == processId).GetProperty("memberDisplayName").GetString()!;
     }

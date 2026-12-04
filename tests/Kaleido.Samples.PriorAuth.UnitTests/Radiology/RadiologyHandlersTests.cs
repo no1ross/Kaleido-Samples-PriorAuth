@@ -1,4 +1,3 @@
-using Kaleido.Http.Processor;
 using Kaleido.Samples.PriorAuth.Configuration.Queryable.Contexts;
 using Kaleido.Samples.PriorAuth.History.Process.Steps;
 using Kaleido.Samples.PriorAuth.Radiology.Process.Handlers;
@@ -41,6 +40,8 @@ public sealed class RadiologyHandlersTests : IDisposable
         Assert.Equal(PriorAuthorizationStatus.Submitted, saved.Status);
         Assert.NotNull(saved.SubmittedUtc);
         Assert.Equal(PriorAuthorizationStatus.Submitted, Assert.IsType<UpsertPriorAuthRecordStep>(Assert.Single(_bed.Kaleido.SentSteps).Step).Status);
+        Assert.Equal("1", Assert.Single(_bed.Kaleido.SentSteps).Version);
+        Assert.Equal(_bed.Context.ProcessId, Assert.Single(_bed.Kaleido.SentSteps).ProcessId);
     }
 
     [Fact]

@@ -44,6 +44,8 @@ public static class DevAuthPolicies
     public const string OnBehalfOfUser = "OnBehalfOfUser";
 
     public const string AuthenticatedUser = "AuthenticatedUser";
+
+    public const string LocalRegistryReader = "LocalRegistryReader";
 }
 
 /// <summary>
@@ -76,6 +78,11 @@ public static class DevAuthExtensions
             options.AddPolicy(
                 DevAuthPolicies.AuthenticatedUser,
                 policy => policy.RequireAuthenticatedUser());
+            options.AddPolicy(
+                DevAuthPolicies.LocalRegistryReader,
+                policy => policy
+                    .RequireAuthenticatedUser()
+                    .RequireClaim(DevAuthClaims.PrincipalType, DevPrincipalTypes.Service));
         });
 
         return services;

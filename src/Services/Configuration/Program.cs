@@ -1,7 +1,8 @@
 using Kaleido.Samples.PriorAuth.Queryable;
 using Kaleido.Samples.PriorAuth.Compliance;
 using Kaleido;
-using Kaleido.Http;
+using Kaleido.Hosting.Http;
+using Kaleido.Server;
 using Kaleido.Observability.OpenTelemetry;
 using Kaleido.Samples.PriorAuth;
 using Kaleido.Samples.PriorAuth.Auth;
@@ -44,18 +45,26 @@ builder.Services.AddHttpClient("PriorAuthEventCollector", client =>
 builder.Services.AddKaleido(builder.Configuration, new()
 {
     ServiceName = "configuration",
+    ServiceVersion = "1",
     Assemblies = new System.Reflection.Assembly[] { typeof(Program).Assembly, typeof(ConfigurationDbContext).Assembly },
     TypeFilter = type => type.Namespace?.StartsWith("Kaleido.Samples.PriorAuth.Configuration", StringComparison.Ordinal) ?? false,
-    AuthorizationMode = KaleidoAuthorizationMode.ZeroTrust,
-    DefaultAuthorization = new(DevAuthPolicies.InternalCaller, []),
 })
+    .AddHttpHosting(new()
+    {
+        Server = new()
+        {
+            AuthorizationMode = KaleidoAuthorizationMode.ZeroTrust,
+            DefaultAuthorization = new(DevAuthPolicies.InternalCaller, []),
+        },
+        // Sample: return framework diagnostics (e.g. pro_step_not_available) in frameworkMessages.
+        ProcessHttp = new() { IncludeFrameworkMessages = true },
+        LocalReaderPolicy = DevAuthPolicies.LocalRegistryReader,
+    })
     .AddPriorAuthStores("ConfigurationProcess")
     // Events: PHI erased, PII kept; logs are configured separately (ADR 0025).
     .AddPriorAuthEventRedaction()
     // Full pages are counted with one SELECT COUNT(*) (EF Core's operators, #352).
     .AddPriorAuthEfCoreQueries()
-    // Sample: return framework diagnostics (e.g. pro_step_not_available) in frameworkMessages.
-    .AddHttp(new() { IncludeFrameworkMessages = true })
     .AddOpenTelemetry();
 
 var app = builder.Build();
@@ -65,7 +74,7 @@ app.UseCors("AllowAll");
 app.MapHealthChecks("/health");
 app.UseDevAuth();
 
-app.MapKaleidoHttp();
+app.MapKaleido();
 
 if (app.Environment.IsDevelopment())
 {

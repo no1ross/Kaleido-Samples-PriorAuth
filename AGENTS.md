@@ -7,13 +7,13 @@
 ## PriorAuth layout
 - `compose/` contains local orchestration files
 - `ui/` is the Angular frontend; `ui/priorauth-ui.esproj` makes it a Visual Studio project (Start runs `npm start`, so `ng` need not be on PATH). The npm scripts stay the build and test commands; the CI filter leaves the esproj out
-- `src/Services/*/` are the ASP.NET Core services (targeting .NET 8); `src/Router/` is the gateway with the MCP adapter, `EventCollector/` receives the services' events, and `Seeder/` seeds the shared databases
+- The active .NET 10 Direct ASP.NET Core hosts are `src/Services/*/Kaleido.Samples.PriorAuth.Direct.*.csproj` (grouped under Direct/Services in the solutions); the old host csprojs and `src/Router/` are parked for later router-based work. `EventCollector/` receives the services' events, and `Seeder/` seeds the shared databases
 - `src/Common/` holds the steps, handlers, query sources, data and dev auth the services share
 - `tests/` holds the unit tests (`Kaleido.Samples.PriorAuth.UnitTests`) and the functional tests that run the whole sample in-process (`Kaleido.Samples.PriorAuth.FunctionalTests`)
 
 ## Verification
 - For backend changes, prefer `dotnet build` on the affected project
-- Run the backend tests: `dotnet test Kaleido.Samples.PriorAuth.CI.slnf` (both test projects; CI runs the same). See [`tests/README.md`](tests/README.md)
+- Run backend tests with MTP: `dotnet test --solution Kaleido.Samples.PriorAuth.CI.slnf --no-build` (both projects; CI runs the same). In local-source mode, prebuild Kaleido and Common in Debug, build the sample filter with `-p:UseLocalKaleido=true -p:BuildProjectReferences=false -m:1`, then test with `-p:UseLocalKaleido=true -p:BuildProjectReferences=false --no-build` (no `-m:1` for MTP). See [`tests/README.md`](tests/README.md)
 - A change in a step, handler, query or setting comes with its test: a unit test for its logic, a functional test when it changes what a caller sees across services
 - For UI changes, run from `ui/`:
   - `npm test`
@@ -30,9 +30,9 @@
 - Security overrides (#20): `undici@6` 6.29.1 and `undici@7` 7.30.1 (`@angular/build` 21.2.28 still pins a vulnerable 7.x; also `jsdom`, `node-gyp`), `fast-uri@3` 3.1.9 (`ajv`), `body-parser@2` 2.4.0 (`express` under the MCP SDK), `minimatch@10` 11.0.2 (GHSA-g3hv-75wg-m249; `@tufjs/models`, `ignore-walk`) and `glob@13` 14.0.3 (GHSA-3g3m-2fjr-6pw4; `@npmcli/package-json`, `cacache`), all under `@angular/cli`; no 10.x/13.x fix exists. Remove each once its dependents ask for the fixed version or later. fast-uri 3.1.9 and body-parser 2.4.0 were taken under 7 days old: a one-time exception for these security fixes, approved by the maintainer.
 
 ## Local Kaleido source
-- `UseLocalKaleido=true` builds against the Kaleido repository next to this one instead of the packages. `Directory.Build.targets` turns each `Kaleido*` PackageReference into a ProjectReference to `$(KaleidoSourceRoot)<Name>\<Name>.csproj` (default `..\Kaleido\src\`). The consumer analyzers (KAL2xxx), which the `Kaleido` package brings through `Kaleido.Analyzers`, come from `..\Kaleido\tools\analyzers\Kaleido.Analyzers` as an Analyzer reference (`KaleidoAnalyzersProject`). A missing project fails the build with its path.
+- `UseLocalKaleido=true` references the Kaleido repository next to this one instead of packages. `Directory.Build.targets` maps each `Kaleido*` PackageReference to its moved project path under `$(KaleidoSourceRoot)` (default `..\Kaleido\src\`), and references the prebuilt consumer analyzer at `..\Kaleido\tools\analyzers\Kaleido.Analyzers`. A missing mapped project fails the build with its path. Build Kaleido separately in Debug; build this sample with `-p:UseLocalKaleido=true -p:BuildProjectReferences=false` to use its prebuilt outputs without building Kaleido. Build Common first, then the sample-only `Kaleido.Samples.PriorAuth.CI.slnf` with `-m:1` to build sample dependencies in order.
 - Three ways to switch, the last wins: copy `Kaleido.Local.props.example` to the untracked `Kaleido.Local.props` (the default; delete it to go back), the `UseLocalKaleido` environment variable, `-p:UseLocalKaleido=true|false`. After switching, VS needs a restore or reload of the projects.
-- `Kaleido.Samples.PriorAuth.Local.slnx` adds the Kaleido projects to the solution for browsing and debugging. Keep its sample projects in step with `Kaleido.Samples.PriorAuth.slnx`.
+- `Kaleido.Samples.PriorAuth.Local.slnx` includes Kaleido projects for browsing/debugging, not as a sample-only build entry point: building that full solution also builds the listed Kaleido projects. Use `Kaleido.Samples.PriorAuth.CI.slnf` with the no-reference-build flag for sample builds. Keep its sample projects in step with `Kaleido.Samples.PriorAuth.slnx`.
 - CI and containers always use the packages: `.dockerignore` keeps `Kaleido.Local.props` out of the images, and `../Kaleido` is outside their build context.
 - Local Kaleido can be ahead of `KaleidoVersion` (`Directory.Packages.props`). A build error then means the sample needs updating for the newer API; it is not caused by the switch.
 

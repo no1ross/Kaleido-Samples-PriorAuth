@@ -7,7 +7,6 @@ extern alias member;
 extern alias provider;
 extern alias radiology;
 extern alias referencedata;
-extern alias router;
 extern alias seeder;
 
 using System.Collections.Concurrent;
@@ -27,7 +26,7 @@ namespace Kaleido.Samples.PriorAuth.FunctionalTests.Hosting;
 
 /// <summary>
 /// The whole sample in-process, once per test run: the reference databases seeded into a fresh
-/// data folder, then every host (the router, the services, the EventCollector) on its Development
+/// data folder, then every Direct host (the services and EventCollector) on its Development
 /// port. Hosts call each other through <see cref="HostRouter"/>, never the network.
 /// </summary>
 public sealed class PriorAuthHosts : IAsyncLifetime
@@ -35,8 +34,6 @@ public sealed class PriorAuthHosts : IAsyncLifetime
     private readonly string _dataRoot = Path.Combine(Path.GetTempPath(), "priorauth-tests", Guid.NewGuid().ToString("N"));
     private readonly Dictionary<int, IPriorAuthHost> _hosts = [];
     private readonly ConcurrentDictionary<int, HttpMessageInvoker> _invokers = new();
-
-    public IPriorAuthHost Router => _hosts[8080];
 
     public IPriorAuthHost ReferenceData => _hosts[8081];
 
@@ -62,7 +59,6 @@ public sealed class PriorAuthHosts : IAsyncLifetime
     public IPriorAuthHost For(string service) =>
         service switch
         {
-            "router" => Router,
             "referencedata" => ReferenceData,
             "codeset" => CodeSet,
             "provider" => Provider,
@@ -93,16 +89,15 @@ public sealed class PriorAuthHosts : IAsyncLifetime
                 ])
             .RunAsync(Enum.GetValues<SupportedDomain>(), CancellationToken.None);
 
-        Add(new PriorAuthHost<router::Program>(8080, Settings(), this));
         Add(new PriorAuthHost<referencedata::Program>(8081, Settings(("ReferenceData", "referencedata.db"), ("ReferenceDataProcess", "referencedata-process.db")), this));
         Add(new PriorAuthHost<codeset::Program>(8082, Settings(("CodeSet", "codeset.db"), ("CodeSetProcess", "codeset-process.db")), this));
-        Add(new PriorAuthHost<provider::Program>(8083, Settings(("Provider", "provider.db"), ("ProviderProcess", "provider-process.db")), this));
-        Add(new PriorAuthHost<member::Program>(8084, Settings(("Member", "member.db"), ("MemberProcess", "member-process.db")), this));
-        Add(new PriorAuthHost<intake::Program>(8085, Settings(("Intake", "intake.db"), ("IntakeProcess", "intake-process.db")), this));
-        Add(new PriorAuthHost<eventcollector::Program>(8086, Settings(("EventCollector", "eventcollector.db")), this));
         Add(new PriorAuthHost<configuration::Program>(8087, Settings(("Configuration", "configuration.db"), ("ConfigurationProcess", "configuration-process.db")), this));
-        Add(new PriorAuthHost<radiology::Program>(8088, Settings(("Radiology", "radiology.db"), ("RadiologyProcess", "radiology-process.db")), this));
+        Add(new PriorAuthHost<member::Program>(8084, Settings(("Member", "member.db"), ("MemberProcess", "member-process.db")), this));
         Add(new PriorAuthHost<history::Program>(8089, Settings(("History", "history.db"), ("HistoryProcess", "history-process.db")), this));
+        Add(new PriorAuthHost<eventcollector::Program>(8086, Settings(("EventCollector", "eventcollector.db")), this));
+        Add(new PriorAuthHost<provider::Program>(8083, Settings(("Provider", "provider.db"), ("ProviderProcess", "provider-process.db")), this));
+        Add(new PriorAuthHost<radiology::Program>(8088, Settings(("Radiology", "radiology.db"), ("RadiologyProcess", "radiology-process.db")), this));
+        Add(new PriorAuthHost<intake::Program>(8085, Settings(("Intake", "intake.db"), ("IntakeProcess", "intake-process.db")), this));
 
         // Start every host before any test calls one (a host's startup may call the others).
         foreach (var host in _hosts.Values)
@@ -174,7 +169,7 @@ public sealed class PriorAuthHosts : IAsyncLifetime
     }
 }
 
-/// <summary>A dev persona (the router's login personas).</summary>
+/// <summary>A dev persona shared by the Direct hosts and the parked router.</summary>
 public sealed record Persona(string Name, params string[] Roles)
 {
     public static readonly Persona Alice = new("alice");

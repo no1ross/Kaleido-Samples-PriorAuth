@@ -1,4 +1,4 @@
-using Kaleido.Http.Client;
+using Kaleido.Http.Client.Transport;
 using Kaleido.Samples.PriorAuth.History.Process;
 using Kaleido.Samples.PriorAuth.Radiology.Data;
 using Kaleido.Samples.PriorAuth.Radiology.Data.Entities;
@@ -21,19 +21,19 @@ public sealed class StartRadiologyIntakeHandler(
     IMemberEligibilityService memberEligibilityService,
     ProcedureCodeClient procedureCodeClient,
     HistoryClient historyClient)
-    : IProcessStepHandler<StartRadiologyIntakeStep, StartRadiologyIntakeResponse>
+    : IProcessStepHandler<StartRadiologyIntakeStep>
 {
-    public Task<ProcessStepHandlerResult<StartRadiologyIntakeResponse>> ExecuteAsync(
+    public Task<ProcessStepHandlerResult> ExecuteAsync(
         StartRadiologyIntakeStep processStep,
         ProcessStepContext context,
         CancellationToken cancellationToken) =>
-        HistoryRecording.InTransactionAsync<ProcessStepHandlerResult<StartRadiologyIntakeResponse>>(
+        HistoryRecording.InTransactionAsync<ProcessStepHandlerResult>(
             dbContext,
             () => RunAsync(processStep, context, cancellationToken),
             _ => ProcessStepHandlerResult.Reject(RadiologyProcessMessages.HistoryNotRecorded(context.ProcessId)),
             cancellationToken);
 
-    private async Task<ProcessStepHandlerResult<StartRadiologyIntakeResponse>> RunAsync(
+    private async Task<ProcessStepHandlerResult> RunAsync(
         StartRadiologyIntakeStep processStep,
         ProcessStepContext context,
         CancellationToken cancellationToken)
@@ -131,9 +131,8 @@ public sealed class StartRadiologyIntakeHandler(
                 await historyClient.RecordAsync(context.ProcessId, cancellationToken);
 
                 // No member provided — require ValidateMember next
-                return ProcessStepHandlerResult.Success(
-                    new StartRadiologyIntakeResponse(),
-                    RadiologyProcessMessages.MemberInfoNotProvided()).Next<ValidateMemberStep>();
+                return ProcessStepHandlerResult.Success<ValidateMemberStep>(
+                    RadiologyProcessMessages.MemberInfoNotProvided());
             }
 
             // Member provided and eligible (checked before anything was written): record it and route by modality
@@ -175,12 +174,9 @@ public sealed class StartRadiologyIntakeHandler(
                 return ProcessStepHandlerResult.Reject(routing.FailureMessage!);
             }
 
-            var response =
-                new StartRadiologyIntakeResponse();
-
             return routing.Route == ModalityRoute.CaptureMriInfo
-                ? ProcessStepHandlerResult.Success(response).RequireInformation<CaptureMriInfoStep>(routing.InformationRequest!)
-                : ProcessStepHandlerResult.Success(response).RequireInformation<ConfirmCtInsteadOfMriStep>(routing.InformationRequest!);
+                ? ProcessStepHandlerResult.RequireInformation<CaptureMriInfoStep>(routing.InformationRequest!)
+                : ProcessStepHandlerResult.RequireInformation<ConfirmCtInsteadOfMriStep>(routing.InformationRequest!);
         }
         catch (KaleidoHttpClientException ex)
         {

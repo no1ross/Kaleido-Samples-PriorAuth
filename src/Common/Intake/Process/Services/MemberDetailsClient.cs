@@ -1,4 +1,5 @@
-using Kaleido.Http.Queryable;
+using Kaleido.Queryable.Client;
+using Kaleido.Queryable.Query;
 using Kaleido.Samples.PriorAuth.Member.Queryable.ViewSources.Parameters;
 using Kaleido.Samples.PriorAuth.Member.Queryable.ViewSources.Views;
 
@@ -13,18 +14,16 @@ public sealed class MemberDetailsClient(
         CancellationToken cancellationToken)
     {
         var result = await queryableClientFactory
-            .GetClient("Member")
+            .GetClient("member", "1")
             .QueryViewAsync<MemberDetailsViewParameters, MemberDetailsView>(
                 "MemberQueryContextSource",
                 "MemberDetailsViewSource",
-                new QueryApiRequest<MemberDetailsViewParameters>
-                {
-                    Parameters = new MemberDetailsViewParameters
+                new QueryRequest<MemberDetailsViewParameters>(
+                    new MemberDetailsViewParameters
                     {
                         MemberId = memberId,
                         MemberEnrollmentId = memberEnrollmentId
-                    }
-                },
+                    }),
                 cancellationToken);
 
         return result.Results.SingleOrDefault();

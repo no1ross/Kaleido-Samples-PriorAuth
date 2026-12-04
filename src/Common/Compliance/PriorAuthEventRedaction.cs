@@ -1,3 +1,4 @@
+using Kaleido.Eventing;
 using Microsoft.Extensions.Compliance.Classification;
 using Microsoft.Extensions.Compliance.Redaction;
 

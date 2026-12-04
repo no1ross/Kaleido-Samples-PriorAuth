@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\..\Common\Kaleido.Samples.PriorAuth.Common.csproj" />
+    <PackageReference Include="Kaleido.Hosting.Http" />
+    <PackageReference Include="Kaleido.Provider.SQLite" />
+    <PackageReference Include="Kaleido.Observability.OpenTelemetry" />
+    <PackageReference Include="Swashbuckle.AspNetCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Kaleido.Queryable" />
+    <Using Include="Kaleido.Queryable.Query" />
+  </ItemGroup>
+</Project>

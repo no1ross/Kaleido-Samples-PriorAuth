@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using Kaleido.Queryable;
-using Kaleido.Queryable.Metadata;
 
 namespace Kaleido.Samples.PriorAuth.Configuration.Queryable.Contexts;
 

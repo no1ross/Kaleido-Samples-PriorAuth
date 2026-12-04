@@ -6,7 +6,7 @@ namespace Kaleido.Samples.PriorAuth.FunctionalTests;
 public sealed class HostsTests(PriorAuthHosts hosts)
 {
     public static TheoryData<string> HostNames =>
-        ["Router", "ReferenceData", "CodeSet", "Provider", "Member", "Intake", "EventCollector", "Configuration", "Radiology", "History"];
+        ["ReferenceData", "CodeSet", "Provider", "Member", "Intake", "EventCollector", "Configuration", "Radiology", "History"];
 
     [Theory]
     [MemberData(nameof(HostNames))]
@@ -17,18 +17,19 @@ public sealed class HostsTests(PriorAuthHosts hosts)
 
         var response = await client.GetAsync("/health", TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.StatusCode == HttpStatusCode.OK,
+            $"{name} health returned {response.StatusCode}: {await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)}");
     }
 
     [Fact]
-    public async Task TheRouterAggregatesEveryServiceRegistry()
+    public async Task EachServicePublishesItsLocalRegistry()
     {
-        using var client = PriorAuthHosts.ClientFor(hosts.Router, Persona.Carol);
+        using var client = PriorAuthHosts.ClientFor(hosts.Intake, Persona.Carol);
 
-        var response = await client.GetAsync("/router/registry", TestContext.Current.CancellationToken);
+        var response = await client.GetAsync("/registry", TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("\"isPartial\":false", body, StringComparison.Ordinal);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, $"Registry returned {response.StatusCode}: {body}");
+        Assert.Contains("intake", body, StringComparison.Ordinal);
     }
 }

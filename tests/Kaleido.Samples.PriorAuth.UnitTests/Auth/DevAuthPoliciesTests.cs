@@ -20,7 +20,11 @@ public sealed class DevAuthPoliciesTests
         { "service", DevAuthPolicies.InternalCaller, true },
         { "direct user", DevAuthPolicies.OnBehalfOfUser, false },
         { "on behalf of user", DevAuthPolicies.OnBehalfOfUser, true },
-        { "service", DevAuthPolicies.OnBehalfOfUser, false }
+        { "service", DevAuthPolicies.OnBehalfOfUser, false },
+        { "direct user", DevAuthPolicies.LocalRegistryReader, false },
+        { "on behalf of user", DevAuthPolicies.LocalRegistryReader, false },
+        { "service", DevAuthPolicies.LocalRegistryReader, true },
+        { "anonymous", DevAuthPolicies.LocalRegistryReader, false }
     };
 
     [Theory]

@@ -1,16 +1,28 @@
 <Project>
     <!-- Local Kaleido source (AGENTS.md, "Local Kaleido source"). With UseLocalKaleido=true every Kaleido
          package reference becomes a reference to its project under $(KaleidoSourceRoot)
-         (<Name>\<Name>.csproj). The consumer analyzers (KAL2xxx), which the Kaleido package brings with
+         (mapped by package name below). The consumer analyzers (KAL2xxx), which the Kaleido package brings with
          its Kaleido.Analyzers dependency, come from $(KaleidoAnalyzersProject) instead. -->
     <ItemGroup Condition="'$(UseLocalKaleido)' == 'true'">
         <_KaleidoPackageCandidate Include="@(PackageReference)">
             <IsKaleido>$([System.Text.RegularExpressions.Regex]::IsMatch('%(Identity)', '^Kaleido(\.|$)'))</IsKaleido>
         </_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido"><ProjectPath>Core\Kaleido\Kaleido.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Process"><ProjectPath>Capabilities\Process\Kaleido.Process\Kaleido.Process.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Process.Client"><ProjectPath>Capabilities\Process\Kaleido.Process.Client\Kaleido.Process.Client.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Queryable"><ProjectPath>Capabilities\Queryable\Kaleido.Queryable\Kaleido.Queryable.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Queryable.Client"><ProjectPath>Capabilities\Queryable\Kaleido.Queryable.Client\Kaleido.Queryable.Client.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Eventing"><ProjectPath>Events\Kaleido.Eventing\Kaleido.Eventing.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Http"><ProjectPath>Transports\Http\Kaleido.Http\Kaleido.Http.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Http.Client"><ProjectPath>Transports\Http\Kaleido.Http.Client\Kaleido.Http.Client.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Hosting.Http"><ProjectPath>Composed\Hosts\Kaleido.Hosting.Http\Kaleido.Hosting.Http.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Clients.Http"><ProjectPath>Composed\Libraries\Kaleido.Clients.Http\Kaleido.Clients.Http.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Provider.SQLite"><ProjectPath>Providers\Kaleido.Provider.SQLite\Kaleido.Provider.SQLite.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Observability.OpenTelemetry"><ProjectPath>Observability\Observability.OpenTelemetry\Kaleido.Observability.OpenTelemetry.csproj</ProjectPath></_KaleidoPackageCandidate>
         <_KaleidoLocalPackage Include="@(_KaleidoPackageCandidate->WithMetadataValue('IsKaleido', 'True'))" />
         <PackageReference Remove="@(_KaleidoLocalPackage)" />
         <_KaleidoLocalLibrary Include="@(_KaleidoLocalPackage)" Exclude="Kaleido.Analyzers" />
-        <ProjectReference Include="@(_KaleidoLocalLibrary->'$(KaleidoSourceRoot)%(Identity)\%(Identity).csproj')" />
+        <ProjectReference Include="@(_KaleidoLocalLibrary->'$(KaleidoSourceRoot)%(ProjectPath)')" />
     </ItemGroup>
     <ItemGroup Condition="'$(UseLocalKaleido)' == 'true' And '@(_KaleidoLocalPackage)' != ''">
         <ProjectReference Include="$(KaleidoAnalyzersProject)" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
@@ -18,8 +30,9 @@
 
     <Target Name="KaleidoCheckLocalSource" BeforeTargets="_GenerateRestoreProjectSpec;ResolveProjectReferences" Condition="'$(UseLocalKaleido)' == 'true' And '@(_KaleidoLocalPackage)' != ''">
         <ItemGroup>
-            <_KaleidoLocalProject Include="@(_KaleidoLocalLibrary->'$(KaleidoSourceRoot)%(Identity)\%(Identity).csproj');$(KaleidoAnalyzersProject)" />
+            <_KaleidoLocalProject Include="@(_KaleidoLocalLibrary->'$(KaleidoSourceRoot)%(ProjectPath)');$(KaleidoAnalyzersProject)" />
         </ItemGroup>
+        <Error Condition="'%(_KaleidoLocalLibrary.ProjectPath)' == ''" Text="No local Kaleido project mapping exists for package '%(_KaleidoLocalLibrary.Identity)'." />
         <Error Condition="!Exists('%(_KaleidoLocalProject.Identity)')" Text="UseLocalKaleido is true but the Kaleido project '%(_KaleidoLocalProject.FullPath)' does not exist. Set KaleidoSourceRoot (Kaleido.Local.props or -p:KaleidoSourceRoot=...) to the Kaleido repository's src folder, or set UseLocalKaleido=false to use the packages." />
     </Target>
 </Project>

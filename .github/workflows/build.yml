@@ -46,7 +46,7 @@ jobs:
       run: dotnet build Kaleido.Samples.PriorAuth.CI.slnf --configuration Release --no-restore
 
     - name: Test
-      run: dotnet test Kaleido.Samples.PriorAuth.CI.slnf --configuration Release --no-build
+      run: dotnet test --solution Kaleido.Samples.PriorAuth.CI.slnf --configuration Release --no-build
 
     # The runner's preinstalled Node.js.
     - name: UI
