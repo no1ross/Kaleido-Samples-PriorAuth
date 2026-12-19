@@ -1,7 +1,7 @@
 using Kaleido.Samples.PriorAuth.Queryable;
 using Kaleido.Samples.PriorAuth.Compliance;
 using Kaleido;
-using Kaleido.Hosting.Http;
+using Kaleido.Hosting.AspNet;
 using Kaleido.Server;
 using Kaleido.Observability.OpenTelemetry;
 using Kaleido.Samples.PriorAuth;
@@ -49,7 +49,7 @@ builder.Services.AddKaleido(builder.Configuration, new()
     Assemblies = new System.Reflection.Assembly[] { typeof(Program).Assembly, typeof(CodeSetDbContext).Assembly },
     TypeFilter = type => type.Namespace?.StartsWith("Kaleido.Samples.PriorAuth.CodeSet", StringComparison.Ordinal) ?? false,
 })
-    .AddHttpHosting(new()
+    .AddHosting(new()
     {
         Server = new()
         {
@@ -57,7 +57,7 @@ builder.Services.AddKaleido(builder.Configuration, new()
             DefaultAuthorization = new(DevAuthPolicies.AuthenticatedUser, []),
         },
         // Sample: return framework diagnostics (e.g. pro_step_not_available) in frameworkMessages.
-        ProcessHttp = new() { IncludeFrameworkMessages = true },
+        Process = new() { IncludeFrameworkMessages = true },
         LocalReaderPolicy = DevAuthPolicies.LocalRegistryReader,
     })
     .AddPriorAuthStores("CodeSetProcess")

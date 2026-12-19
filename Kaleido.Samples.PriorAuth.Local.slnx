@@ -36,13 +36,7 @@
     <Project Path="../Kaleido/src/Capabilities/Process/Kaleido.Process.Server/Kaleido.Process.Server.csproj">
       <Build Solution="*|*" Project="false" />
     </Project>
-    <Project Path="../Kaleido/src/Capabilities/Process/Kaleido.Process.Http/Kaleido.Process.Http.csproj">
-      <Build Solution="*|*" Project="false" />
-    </Project>
-    <Project Path="../Kaleido/src/Capabilities/Process/Kaleido.Process.Http.Server/Kaleido.Process.Http.Server.csproj">
-      <Build Solution="*|*" Project="false" />
-    </Project>
-    <Project Path="../Kaleido/src/Capabilities/Process/Kaleido.Process.Http.Client/Kaleido.Process.Http.Client.csproj">
+    <Project Path="../Kaleido/src/Capabilities/Process/Kaleido.Process.Hosting/Kaleido.Process.Hosting.csproj">
       <Build Solution="*|*" Project="false" />
     </Project>
   </Folder>
@@ -53,13 +47,10 @@
     <Project Path="../Kaleido/src/Capabilities/Queryable/Kaleido.Queryable.Client/Kaleido.Queryable.Client.csproj">
       <Build Solution="*|*" Project="false" />
     </Project>
-    <Project Path="../Kaleido/src/Capabilities/Queryable/Kaleido.Queryable.Http/Kaleido.Queryable.Http.csproj">
+    <Project Path="../Kaleido/src/Capabilities/Queryable/Kaleido.Queryable.Hosting/Kaleido.Queryable.Hosting.csproj">
       <Build Solution="*|*" Project="false" />
     </Project>
-    <Project Path="../Kaleido/src/Capabilities/Queryable/Kaleido.Queryable.Http.Server/Kaleido.Queryable.Http.Server.csproj">
-      <Build Solution="*|*" Project="false" />
-    </Project>
-    <Project Path="../Kaleido/src/Capabilities/Queryable/Kaleido.Queryable.Http.Client/Kaleido.Queryable.Http.Client.csproj">
+    <Project Path="../Kaleido/src/Capabilities/Queryable/Kaleido.Queryable.Json/Kaleido.Queryable.Json.csproj">
       <Build Solution="*|*" Project="false" />
     </Project>
   </Folder>
@@ -73,27 +64,24 @@
     <Project Path="../Kaleido/src/Capabilities/Registry/Kaleido.Registry.Client/Kaleido.Registry.Client.csproj">
       <Build Solution="*|*" Project="false" />
     </Project>
-    <Project Path="../Kaleido/src/Capabilities/Registry/Kaleido.Registry.Http/Kaleido.Registry.Http.csproj">
+    <Project Path="../Kaleido/src/Capabilities/Registry/Kaleido.Registry.Hosting/Kaleido.Registry.Hosting.csproj">
       <Build Solution="*|*" Project="false" />
     </Project>
-    <Project Path="../Kaleido/src/Capabilities/Registry/Kaleido.Registry.Http.Server/Kaleido.Registry.Http.Server.csproj">
-      <Build Solution="*|*" Project="false" />
-    </Project>
-    <Project Path="../Kaleido/src/Capabilities/Registry/Kaleido.Registry.Http.Client/Kaleido.Registry.Http.Client.csproj">
+    <Project Path="../Kaleido/src/Capabilities/Registry/Kaleido.Registry.Router/Kaleido.Registry.Router.csproj">
       <Build Solution="*|*" Project="false" />
     </Project>
   </Folder>
-  <Folder Name="/Kaleido/Http/">
+  <Folder Name="/Kaleido/Transport/">
     <Project Path="../Kaleido/src/Transports/Kaleido.Server/Kaleido.Server.csproj">
       <Build Solution="*|*" Project="false" />
     </Project>
-    <Project Path="../Kaleido/src/Transports/Http/Kaleido.Http/Kaleido.Http.csproj">
+    <Project Path="../Kaleido/src/Transports/Kaleido.Transport.Contracts/Kaleido.Transport.Contracts.csproj">
       <Build Solution="*|*" Project="false" />
     </Project>
-    <Project Path="../Kaleido/src/Transports/Http/Kaleido.Http.Server/Kaleido.Http.Server.csproj">
+    <Project Path="../Kaleido/src/Transports/Kaleido.Transport.AspNet/Kaleido.Transport.AspNet.csproj">
       <Build Solution="*|*" Project="false" />
     </Project>
-    <Project Path="../Kaleido/src/Transports/Http/Kaleido.Http.Client/Kaleido.Http.Client.csproj">
+    <Project Path="../Kaleido/src/Transports/Kaleido.Transport.Client/Kaleido.Transport.Client.csproj">
       <Build Solution="*|*" Project="false" />
     </Project>
   </Folder>
@@ -101,13 +89,10 @@
     <Project Path="../Kaleido/src/Composed/Hosts/Kaleido.Hosting/Kaleido.Hosting.csproj">
       <Build Solution="*|*" Project="false" />
     </Project>
-    <Project Path="../Kaleido/src/Composed/Hosts/Kaleido.Hosting.Http/Kaleido.Hosting.Http.csproj">
+    <Project Path="../Kaleido/src/Composed/Hosts/Kaleido.Hosting.AspNet/Kaleido.Hosting.AspNet.csproj">
       <Build Solution="*|*" Project="false" />
     </Project>
     <Project Path="../Kaleido/src/Composed/Libraries/Kaleido.Clients/Kaleido.Clients.csproj">
-      <Build Solution="*|*" Project="false" />
-    </Project>
-    <Project Path="../Kaleido/src/Composed/Libraries/Kaleido.Clients.Http/Kaleido.Clients.Http.csproj">
       <Build Solution="*|*" Project="false" />
     </Project>
   </Folder>

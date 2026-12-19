@@ -37,7 +37,7 @@ public sealed class PriorAuthHost<TEntryPoint>(
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Development");
+        builder.UseEnvironment("Development").UseUrls($"https://localhost:{port}");
 
         // UseSetting, not ConfigureAppConfiguration: the hosts read their connection strings before Build.
         foreach (var (key, value) in settings)

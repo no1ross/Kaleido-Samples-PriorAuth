@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using Kaleido.Http.Client.Calls;
+using Kaleido.Transport.Client.Calls;
 using Microsoft.Extensions.Configuration;
 
 namespace Kaleido.Samples.PriorAuth.Auth;

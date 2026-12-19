@@ -1,253 +1,207 @@
+x-direct-build: &direct-build
+  context: ..
+  dockerfile: compose/Direct.Dockerfile
+
+x-direct: &direct
+  image: priorauth-direct:local
+  build: *direct-build
+  environment: &direct-env
+    ASPNETCORE_Kestrel__Certificates__Default__Path: /certs/server.pfx
+    SSL_CERT_FILE: /certs/ca.crt
+    Services__EventCollector__BaseUrl: https://eventcollector:8080
+  volumes:
+    - ../data:/app/data
+    - priorauth-tls:/certs:ro
+  healthcheck:
+    test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--cacert", "/certs/ca.crt", "https://localhost:8080/health"]
+    interval: 10s
+    timeout: 5s
+    retries: 12
+    start_period: 30s
+
 services:
   aspire-dashboard:
     image: mcr.microsoft.com/dotnet/aspire-dashboard:8.2
     environment:
       ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
     ports:
-      - "18888:18888"
-      - "4317:18889"
-      - "4318:18890"
+      - "127.0.0.1:18888:18888"
+      - "127.0.0.1:4318:18890"
+
+  tls-init:
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        umask 077
+        if [ ! -s /certs/server.pfx ] || ! openssl x509 -in /certs/server.crt -noout -checkend 86400 || ! openssl x509 -in /certs/ca.crt -noout -checkend 86400; then
+          openssl req -x509 -newkey rsa:3072 -nodes -sha256 -days 30 -subj '/CN=PriorAuth Local CA' -keyout /certs/ca.key -out /certs/ca.crt
+          openssl req -newkey rsa:3072 -nodes -sha256 -subj '/CN=priorauth-internal' -config /config/priorauth-server.cnf -keyout /certs/server.key -out /certs/server.csr
+          openssl x509 -req -in /certs/server.csr -CA /certs/ca.crt -CAkey /certs/ca.key -CAcreateserial -days 30 -sha256 -extfile /config/priorauth-server.cnf -extensions v3_req -out /certs/server.crt
+          openssl pkcs12 -export -inkey /certs/server.key -in /certs/server.crt -certfile /certs/ca.crt -out /certs/server.pfx -passout pass:
+        fi
+    volumes:
+      - priorauth-tls:/certs
+      - ./certs/priorauth-server.cnf:/config/priorauth-server.cnf:ro
+    restart: "no"
 
   eventcollector:
-    build:
-      context: ..
-      dockerfile: src/EventCollector/Dockerfile
-      secrets:
-        - nuget_token
+    <<: *direct
+    working_dir: /app/services/EventCollector
+    command: ["/app/services/EventCollector/Kaleido.Samples.PriorAuth.EventCollector.dll"]
     environment:
-      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_URLS: https://+:8080
+      ASPNETCORE_Kestrel__Certificates__Default__Path: /certs/server.pfx
+      SSL_CERT_FILE: /certs/ca.crt
       ConnectionStrings__EventCollector: Data Source=/app/data/eventcollector.db
-    volumes:
-      - ../data:/app/data
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 10s
+    depends_on:
+      tls-init:
+        condition: service_completed_successfully
     ports:
-      - "8086:8080"
+      - "127.0.0.1:8086:8080"
 
   referencedata:
-    build:
-      context: ..
-      dockerfile: src/Services/ReferenceData/Dockerfile
-      secrets:
-        - nuget_token
+    <<: *direct
+    working_dir: /app/services/ReferenceData
+    environment:
+      <<: *direct-env
+      ConnectionStrings__ReferenceData: Data Source=/app/data/referencedata.db
+      ConnectionStrings__ReferenceDataProcess: Data Source=/app/data/referencedata-process.db
+    command: ["/app/services/ReferenceData/Kaleido.Samples.PriorAuth.Direct.ReferenceData.dll"]
     depends_on:
+      tls-init:
+        condition: service_completed_successfully
       eventcollector:
         condition: service_healthy
-    environment:
-      ASPNETCORE_URLS: http://+:8080
-      ConnectionStrings__ReferenceData: Data Source=/app/data/referencedata.db
-    volumes:
-      - ../data:/app/data
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 10s
     ports:
-      - "8081:8080"
+      - "127.0.0.1:8081:8080"
 
   codeset:
-    build:
-      context: ..
-      dockerfile: src/Services/CodeSet/Dockerfile
-      secrets:
-        - nuget_token
+    <<: *direct
+    working_dir: /app/services/CodeSet
+    environment:
+      <<: *direct-env
+      ConnectionStrings__CodeSet: Data Source=/app/data/codeset.db
+      ConnectionStrings__CodeSetProcess: Data Source=/app/data/codeset-process.db
+    command: ["/app/services/CodeSet/Kaleido.Samples.PriorAuth.Direct.CodeSet.dll"]
     depends_on:
+      tls-init:
+        condition: service_completed_successfully
       eventcollector:
         condition: service_healthy
-    environment:
-      ASPNETCORE_URLS: http://+:8080
-      ConnectionStrings__CodeSet: Data Source=/app/data/codeset.db
-    volumes:
-      - ../data:/app/data
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 10s
     ports:
-      - "8082:8080"
+      - "127.0.0.1:8082:8080"
 
   configuration:
-    build:
-      context: ..
-      dockerfile: src/Services/Configuration/Dockerfile
-      secrets:
-        - nuget_token
-    depends_on:
-      eventcollector:
-        condition: service_healthy
+    <<: *direct
+    working_dir: /app/services/Configuration
     environment:
-      ASPNETCORE_URLS: http://+:8080
+      <<: *direct-env
       ConnectionStrings__Configuration: Data Source=/app/data/configuration.db
-    volumes:
-      - ../data:/app/data
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 10s
-    ports:
-      - "8087:8080"
-
-  provider:
-    build:
-      context: ..
-      dockerfile: src/Services/Provider/Dockerfile
-      secrets:
-        - nuget_token
+      ConnectionStrings__ConfigurationProcess: Data Source=/app/data/configuration-process.db
+    command: ["/app/services/Configuration/Kaleido.Samples.PriorAuth.Direct.Configuration.dll"]
     depends_on:
+      tls-init:
+        condition: service_completed_successfully
       eventcollector:
         condition: service_healthy
-    environment:
-      ASPNETCORE_URLS: http://+:8080
-      ConnectionStrings__Provider: Data Source=/app/data/provider.db
-      Kaleido__BaseUrl: http://router:8080
-    volumes:
-      - ../data:/app/data
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 10s
     ports:
-      - "8083:8080"
+      - "127.0.0.1:8087:8080"
 
   member:
-    build:
-      context: ..
-      dockerfile: src/Services/Member/Dockerfile
-      secrets:
-        - nuget_token
+    <<: *direct
+    working_dir: /app/services/Member
+    environment:
+      <<: *direct-env
+      ConnectionStrings__Member: Data Source=/app/data/member.db
+      ConnectionStrings__MemberProcess: Data Source=/app/data/member-process.db
+    command: ["/app/services/Member/Kaleido.Samples.PriorAuth.Direct.Member.dll"]
     depends_on:
+      tls-init:
+        condition: service_completed_successfully
       eventcollector:
         condition: service_healthy
-    environment:
-      ASPNETCORE_URLS: http://+:8080
-      ConnectionStrings__Member: Data Source=/app/data/member.db
-    volumes:
-      - ../data:/app/data
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 10s
     ports:
-      - "8084:8080"
+      - "127.0.0.1:8084:8080"
 
   history:
-    build:
-      context: ..
-      dockerfile: src/Services/History/Dockerfile
-      secrets:
-        - nuget_token
+    <<: *direct
+    working_dir: /app/services/History
+    environment:
+      <<: *direct-env
+      ConnectionStrings__History: Data Source=/app/data/history.db
+      ConnectionStrings__HistoryProcess: Data Source=/app/data/history-process.db
+    command: ["/app/services/History/Kaleido.Samples.PriorAuth.Direct.History.dll"]
     depends_on:
+      tls-init:
+        condition: service_completed_successfully
       eventcollector:
         condition: service_healthy
-    environment:
-      ASPNETCORE_URLS: http://+:8080
-      ConnectionStrings__History: Data Source=/app/data/history.db
-    volumes:
-      - ../data:/app/data
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 10s
     ports:
-      - "8089:8080"
+      - "127.0.0.1:8089:8080"
 
-  router:
-    build:
-      context: ..
-      dockerfile: src/Router/Dockerfile
-      secrets:
-        - nuget_token
+  provider:
+    <<: *direct
+    working_dir: /app/services/Provider
+    environment:
+      <<: *direct-env
+      ConnectionStrings__Provider: Data Source=/app/data/provider.db
+      ConnectionStrings__ProviderProcess: Data Source=/app/data/provider-process.db
+    command: ["/app/services/Provider/Kaleido.Samples.PriorAuth.Direct.Provider.dll"]
     depends_on:
       referencedata:
         condition: service_healthy
+      eventcollector:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8083:8080"
+
+  radiology:
+    <<: *direct
+    working_dir: /app/services/Radiology
+    environment:
+      <<: *direct-env
+      ConnectionStrings__Radiology: Data Source=/app/data/radiology.db
+      ConnectionStrings__RadiologyProcess: Data Source=/app/data/radiology-process.db
+    command: ["/app/services/Radiology/Kaleido.Samples.PriorAuth.Direct.Radiology.dll"]
+    depends_on:
+      member:
+        condition: service_healthy
       codeset:
         condition: service_healthy
-      member:
+      configuration:
+        condition: service_healthy
+      provider:
         condition: service_healthy
       history:
         condition: service_healthy
-    environment:
-      ASPNETCORE_URLS: http://+:8080
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 10s
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8088:8080"
 
   intake:
-    build:
-      context: ..
-      dockerfile: src/Services/Intake/Dockerfile
-      secrets:
-        - nuget_token
+    <<: *direct
+    working_dir: /app/services/Intake
+    environment:
+      <<: *direct-env
+      ConnectionStrings__Intake: Data Source=/app/data/intake.db
+      ConnectionStrings__IntakeProcess: Data Source=/app/data/intake-process.db
+    command: ["/app/services/Intake/Kaleido.Samples.PriorAuth.Direct.Intake.dll"]
     depends_on:
-      router:
+      member:
+        condition: service_healthy
+      codeset:
+        condition: service_healthy
+      configuration:
+        condition: service_healthy
+      provider:
+        condition: service_healthy
+      history:
         condition: service_healthy
       radiology:
         condition: service_healthy
-    environment:
-      ASPNETCORE_URLS: http://+:8080
-      ConnectionStrings__Intake: Data Source=/app/data/intake.db
-      ConnectionStrings__IntakeProcess: Data Source=/app/data/intake-process.db
-      Kaleido__BaseUrl: http://router:8080
-    volumes:
-      - ../data:/app/data
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 10s
     ports:
-      - "8085:8080"
+      - "127.0.0.1:8085:8080"
 
-  radiology:
-    build:
-      context: ..
-      dockerfile: src/Services/Radiology/Dockerfile
-      secrets:
-        - nuget_token
-    depends_on:
-      router:
-        condition: service_healthy
-    environment:
-      ASPNETCORE_URLS: http://+:8080
-      ConnectionStrings__Radiology: Data Source=/app/data/radiology.db
-      ConnectionStrings__RadiologyProcess: Data Source=/app/data/radiology-process.db
-      Kaleido__BaseUrl: http://router:8080
-    volumes:
-      - ../data:/app/data
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 10s
-    ports:
-      - "8088:8080"
-
-# The Kaleido packages come from its GitHub Packages feed: images restore them with this token,
-# a build secret (never in an image layer). Set KALEIDO_FEED_TOKEN to a GitHub token with
-# read:packages before building (README, "Run it").
-secrets:
-  nuget_token:
-    environment: KALEIDO_FEED_TOKEN
+volumes:
+  priorauth-tls:

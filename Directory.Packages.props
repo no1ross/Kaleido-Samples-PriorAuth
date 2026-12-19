@@ -11,10 +11,13 @@
         <PackageVersion Include="Kaleido.Queryable" Version="$(KaleidoVersion)" />
         <PackageVersion Include="Kaleido.Queryable.Client" Version="$(KaleidoVersion)" />
         <PackageVersion Include="Kaleido.Eventing" Version="$(KaleidoVersion)" />
-        <PackageVersion Include="Kaleido.Http" Version="$(KaleidoVersion)" />
-        <PackageVersion Include="Kaleido.Http.Client" Version="$(KaleidoVersion)" />
-        <PackageVersion Include="Kaleido.Hosting.Http" Version="$(KaleidoVersion)" />
-        <PackageVersion Include="Kaleido.Clients.Http" Version="$(KaleidoVersion)" />
+        <PackageVersion Include="Kaleido.Transport.Contracts" Version="$(KaleidoVersion)" />
+        <PackageVersion Include="Kaleido.Transport.AspNet" Version="$(KaleidoVersion)" />
+        <PackageVersion Include="Kaleido.Transport.Client" Version="$(KaleidoVersion)" />
+        <PackageVersion Include="Kaleido.Hosting.AspNet" Version="$(KaleidoVersion)" />
+        <PackageVersion Include="Kaleido.Clients" Version="$(KaleidoVersion)" />
+        <PackageVersion Include="Kaleido.Registry" Version="$(KaleidoVersion)" />
+        <PackageVersion Include="Kaleido.Queryable.Hosting" Version="$(KaleidoVersion)" />
         <PackageVersion Include="Kaleido.Observability.OpenTelemetry" Version="$(KaleidoVersion)" />
         <PackageVersion Include="Kaleido.Provider.SQLite" Version="$(KaleidoVersion)" />
     </ItemGroup>

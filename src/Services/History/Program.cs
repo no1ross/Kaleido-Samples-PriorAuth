@@ -3,7 +3,7 @@ using Kaleido.Samples.PriorAuth.Queryable;
 using Kaleido.Samples.PriorAuth.Compliance;
 using Kaleido;
 using Kaleido.Exceptions;
-using Kaleido.Hosting.Http;
+using Kaleido.Hosting.AspNet;
 using Kaleido.Server;
 using Kaleido.Observability.OpenTelemetry;
 using Kaleido.Samples.PriorAuth;
@@ -23,7 +23,6 @@ var historyConnectionString =
 builder.Services.AddPriorAuthAuditing();
 builder.Services.AddDbContext<HistoryDbContext>(
     (services, options) => options.UseSqlite(historyConnectionString).UseAuditing(services));
-
 
 // Dev-token auth (sample stand-in for a real IdP).
 builder.Services.AddDevAuth();
@@ -55,7 +54,7 @@ builder.Services.AddKaleido(builder.Configuration, new()
     Assemblies = new System.Reflection.Assembly[] { typeof(Program).Assembly, typeof(HistoryDbContext).Assembly },
     TypeFilter = type => type.Namespace?.StartsWith("Kaleido.Samples.PriorAuth.History", StringComparison.Ordinal) ?? false,
 })
-    .AddHttpHosting(new()
+    .AddHosting(new()
     {
         Server = new()
         {
@@ -63,7 +62,7 @@ builder.Services.AddKaleido(builder.Configuration, new()
             DefaultAuthorization = new(DevAuthPolicies.AuthenticatedUser, []),
         },
         // Sample: return framework diagnostics (e.g. pro_step_not_available) in frameworkMessages.
-        ProcessHttp = new() { IncludeFrameworkMessages = true },
+        Process = new() { IncludeFrameworkMessages = true },
         LocalReaderPolicy = DevAuthPolicies.LocalRegistryReader,
     })
     .AddPriorAuthStores("HistoryProcess")
@@ -96,7 +95,6 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseDevSwaggerUI();
 }
-
 
 // Kaleido's stores (process state, idempotency, outbox): created when the database is new.
 await app.Services.EnsurePriorAuthStoresCreatedAsync();

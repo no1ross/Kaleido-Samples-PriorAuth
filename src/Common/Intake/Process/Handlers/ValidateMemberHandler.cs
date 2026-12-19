@@ -1,4 +1,4 @@
-using Kaleido.Http.Client.Transport;
+using Kaleido.Transport.Client.Failures;
 using Kaleido.Samples.PriorAuth.Intake.Process.Messages;
 using Kaleido.Samples.PriorAuth.Intake.Process.Services;
 using Kaleido.Samples.PriorAuth.Intake.Process.Steps;

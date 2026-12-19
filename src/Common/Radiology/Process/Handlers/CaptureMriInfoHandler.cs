@@ -1,4 +1,4 @@
-using Kaleido.Http.Client.Transport;
+using Kaleido.Transport.Client.Failures;
 using Kaleido.Samples.PriorAuth.Radiology.Data;
 using Kaleido.Samples.PriorAuth.Radiology.Process.Messages;
 using Kaleido.Samples.PriorAuth.Radiology.Process.Services;

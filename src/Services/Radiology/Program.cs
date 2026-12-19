@@ -3,10 +3,10 @@ using Kaleido.Samples.PriorAuth.Queryable;
 using Kaleido.Samples.PriorAuth.Compliance;
 using Kaleido;
 using Kaleido.Exceptions;
-using Kaleido.Hosting.Http;
+using Kaleido.Hosting.AspNet;
 using Kaleido.Server;
-using Kaleido.Clients.Http;
-using Kaleido.Http.Client.Registration;
+using Kaleido.Clients;
+using Kaleido.Transport.Client.Registration;
 using Kaleido.Observability.OpenTelemetry;
 using Kaleido.Provider.SQLite;
 using Kaleido.Samples.PriorAuth;
@@ -52,7 +52,6 @@ else
 builder.Services.AddScoped<RequestingProviderSearchClient>();
 builder.Services.AddScoped<HistoryClient>();
 
-
 // Dev-token auth (sample stand-in for a real IdP); outgoing Kaleido calls get their tokens from
 // DevTokenExchangeHandler (registered on the Kaleido builder below).
 builder.Services.AddDevAuth();
@@ -86,7 +85,7 @@ builder.Services.AddKaleido(builder.Configuration, new()
     Assemblies = [typeof(Program).Assembly, typeof(RadiologyDbContext).Assembly],
     TypeFilter = type => type.Namespace?.StartsWith("Kaleido.Samples.PriorAuth.Radiology", StringComparison.Ordinal) ?? false,
 })
-    .AddHttpHosting(new()
+    .AddHosting(new()
     {
         Server = new()
         {
@@ -94,7 +93,7 @@ builder.Services.AddKaleido(builder.Configuration, new()
             DefaultAuthorization = new(null, ["radiology"]),
         },
         // Sample: return framework diagnostics (e.g. pro_step_not_available) in frameworkMessages.
-        ProcessHttp = new() { IncludeFrameworkMessages = true },
+        Process = new() { IncludeFrameworkMessages = true },
         LocalReaderPolicy = DevAuthPolicies.LocalRegistryReader,
     })
     // Process state, Kaleido's outbox and idempotent requests in one SQLite database: a step's state
@@ -104,7 +103,7 @@ builder.Services.AddKaleido(builder.Configuration, new()
     .AddPriorAuthEventRedaction()
     // Full pages are counted with one SELECT COUNT(*) (EF Core's operators, #352).
     .AddPriorAuthEfCoreQueries()
-    .AddHttpClients()
+    .AddClients()
     // Outgoing calls (Kaleido:OnBehalfOfCalls = Exchange): a dev token exchanged for the caller (user +
     // roles + this service as actor), the service's own token for its own calls (no1ross/Kaleido#574).
     .AddKaleidoClientHandler<DevTokenExchangeHandler>()
@@ -136,6 +135,5 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseDevSwaggerUI();
 }
-
 
 app.Run();

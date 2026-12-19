@@ -5,7 +5,7 @@ service is needed, and the request moves from a generic **Intake** process to th
 process that owns it, through the questions Radiology needs, to submission. The same steps serve a
 web UI, an AI agent over MCP, and service-to-service calls.
 
-The active .NET 10 backend is the **Direct** implementation: eight `Kaleido.Samples.PriorAuth.Direct.*` host projects under `src/Services/`, grouped as Direct services in the solutions. They reuse the steps, handlers, query sources and data in `src/Common`, publish their own `/registry`, and call version-pinned peer services without a central Registry or router. The original router source is parked for a later, separate Router implementation over the same Common project. The Angular client and compose workflow below still describe the earlier router-based setup and are not part of this Direct migration yet; package-only builds also await a matching Kaleido release. Build Kaleido separately in **Debug**, then use `dotnet build src/Common/Kaleido.Samples.PriorAuth.Common.csproj -p:UseLocalKaleido=true -p:BuildProjectReferences=false` followed by `dotnet build Kaleido.Samples.PriorAuth.CI.slnf -p:UseLocalKaleido=true -p:BuildProjectReferences=false -m:1` for the Direct backend. This uses prebuilt Kaleido outputs without rebuilding its projects; `-m:1` and the Common-first build keep sample dependencies in order. Use the same flags for sample tests. `.Local.slnx` includes Kaleido projects for browsing/debugging, so do not build that full solution when you intend to build only the sample.
+The active .NET 10 backend is the **Direct** implementation: eight `Kaleido.Samples.PriorAuth.Direct.*` host projects under `src/Services/`, grouped as Direct services in the solutions. They reuse the steps, handlers, query sources and data in `src/Common`, publish their own `/registry`, and call version-pinned peer services without a central Registry or router. The original router source is parked for a later, separate Router implementation over the same Common project. The Direct-only compose workflow builds from the adjacent Kaleido source and starts the eight services, EventCollector and Aspire; it does not start the parked router or Angular UI. Package-only builds await a matching Kaleido release. Build Kaleido separately in **Debug**, then use `dotnet build src/Common/Kaleido.Samples.PriorAuth.Common.csproj -p:UseLocalKaleido=true -p:BuildProjectReferences=false` followed by `dotnet build Kaleido.Samples.PriorAuth.CI.slnf -p:UseLocalKaleido=true -p:BuildProjectReferences=false -m:1` for the Direct backend. This uses prebuilt Kaleido outputs without rebuilding its projects; `-m:1` and the Common-first build keep sample dependencies in order. Use the same flags for sample tests. `.Local.slnx` includes Kaleido projects for browsing/debugging, so do not build that full solution when you intend to build only the sample.
 
 This README is a short walkthrough. The conventions and details live in
 [`AGENTS.md`](AGENTS.md) (tooling, verification, running, configuration, ports), [`docs/AUTH.md`](docs/AUTH.md) (the auth model), [`docs/DESIGN.md`](docs/DESIGN.md) (history, audit fields and the other conventions) and
@@ -24,9 +24,6 @@ This README is a short walkthrough. The conventions and details live in
 
 ```mermaid
 flowchart LR
-    ui["priorauth-ui<br/>(Angular)"]
-    agent["AI agent<br/>(MCP client)"]
-    router["Router :8080<br/>registry aggregate, /mcp, dev login"]
     intake["Intake :8085"]
     radiology["Radiology :8088"]
     history["History :8089"]
@@ -35,11 +32,6 @@ flowchart LR
     others["CodeSet :8082<br/>Configuration :8087<br/>ReferenceData :8081"]
     events["EventCollector :8086"]
 
-    ui --> router
-    agent --> router
-    router --> intake
-    router --> radiology
-    router --> history
     intake -- "handoff" --> radiology
     intake --> member
     radiology --> member
@@ -54,7 +46,7 @@ flowchart LR
 
 | Host | Role |
 |---|---|
-| Router | One entry point: the aggregated registry of every service, the MCP endpoint (`/mcp`), the dev login (`POST /auth/login`), and a reverse proxy to the services. The UI is a client in front of it, not served by it. |
+| Router / UI | Parked for a later phase; neither runs in the Direct backend Compose stack. |
 | Intake | The front door process: start, find the member, capture the requested service, hand off to the product process. |
 | Radiology | The product process: MRI/CT questions, providers, clinical questions, review, submit. |
 | History | One record per request with its latest snapshot; the request list in the UI and the agent's first tool. |
@@ -66,45 +58,39 @@ process state, outbox and idempotency records in a `*-process.db`.
 
 ## Run it
 
-0. **Get the Kaleido packages.** The sample uses Kaleido's preview packages from its GitHub Packages
-   feed (`nuget.config`). The feed needs a GitHub **classic** personal access token with
-   `read:packages`, even though the packages are public (GitHub Settings > Developer settings >
-   Personal access tokens > Tokens (classic)). Add it to your user-level NuGet configuration, never
-   to a file in this repository; `Read-Host` keeps it off the command line:
+0. **Pack local Kaleido source.** Check out Kaleido beside this repo (`..\Kaleido`). The checked-in
+   preview packages do not yet contain the Direct backend's current API. From the repo root, run
+   `./scripts/publish-direct.ps1`: it builds Kaleido in Debug, packs its `.nupkg` and `.snupkg` symbols
+   into ignored `artifacts/kaleido-packages/`, records the exact version and runs Kaleido's package
+   consumer gate. Compose then restores that exact version from the local feed, builds all nine .NET 10
+   apps inside one image build, and places the framework PDBs beside their DLLs for container debugging.
+   No package-feed credentials or Kaleido source copy are included in the container build context.
+   On a network whose TLS-inspection proxy uses a private CA, copy its **public** PEM root certificate to
+   `compose/certs/local-build-ca.crt` before `podman compose ... build referencedata`. This ignored, optional file is trusted in the
+   SDK build stage only; ordinary developers need no such file and TLS verification remains enabled.
+
+1. **Seed** the shared reference databases once, and again after reference-data changes, from the repo root:
 
    ```powershell
-   $t = Read-Host 'token' -MaskInput
-   dotnet nuget add source https://nuget.pkg.github.com/no1ross/index.json --name kaleido --username <your GitHub user> --password $t
-   Remove-Variable t
+   dotnet run --project src/Seeder/Kaleido.Samples.PriorAuth.Seeder.csproj -p:UseLocalKaleido=true -p:BuildProjectReferences=false -- --domains=ReferenceData,CodeSet,Configuration,ProviderSearch,MemberService
    ```
 
-   For the containers, set `KALEIDO_FEED_TOKEN` to the same token before `podman compose up --build`:
-   the images restore with it as a build secret, never stored in an image. Building needs the .NET 9 SDK
-   (`global.json`).
+2. **Start the Direct backend** from the repo root with
+   `podman compose -f compose/docker-compose.yml build referencedata` followed by
+   `podman compose -f compose/docker-compose.yml up --no-build -d` (the eight Direct services and
+   EventCollector share one image). `tls-init` creates a local CA and 30-day service certificate in a Podman volume; no private key is
+   checked in. The services verify peer certificates and expose HTTPS on ports 8081–8085 and 8087–8089;
+   EventCollector is on HTTPS port 8086, and Aspire is on HTTP port 18888. Use
+   `podman compose -f compose/docker-compose.yml ps` to inspect readiness. The shared source-based
+   build is deliberately larger than a published-package release build. This is a local demonstration,
+   not a production identity or certificate setup. For framework debugging, attach a debugger that
+   supports Linux .NET containers, load the PDBs alongside `/app/services/<Service>/*.dll`, and map
+   the symbol's source path to the local `../Kaleido` checkout if your debugger cannot resolve it.
+   The service PDBs are also in each published directory; the browser UI and router remain out of scope.
 
-   To build against a Kaleido checkout next to this repository (`..\Kaleido`) instead of the packages,
-   copy `Kaleido.Local.props.example` to `Kaleido.Local.props`, or pass `-p:UseLocalKaleido=true`. Open
-   `Kaleido.Samples.PriorAuth.Local.slnx` to see the Kaleido projects too. See `AGENTS.md`, "Local
-   Kaleido source".
-
-1. **Seed** the shared reference databases (once, and after reference data changes):
-
-   ```powershell
-   dotnet run --project src/Seeder/Kaleido.Samples.PriorAuth.Seeder.csproj -- --domains=ReferenceData,CodeSet,Configuration,ProviderSearch,MemberService
-   ```
-
-2. **Start** everything, either way:
-   - **Containers** (Production settings): `podman compose up --build` in `compose/` runs the router
-     (`http://localhost:8080`) and the services; the Aspire dashboard is at `http://localhost:18888`.
-   - **Locally** (Development settings): `dotnet run` the router, the services and the EventCollector
-     (projects under `src/Router/`, `src/Services/*/`, `src/EventCollector/`).
-     For traces, `npx @microsoft/aspire-cli dashboard run`.
-
-   Then run the UI, which is not containerized, either way: `npm start` in `ui/` (or Start on
-   `ui/priorauth-ui.esproj` in Visual Studio), and open `http://localhost:4200`.
-
-3. **Sign in** with a persona from the UI's persona picker (the router's dev login issues a signed
-   token; nothing here is a real identity provider).
+3. **Test the backend** with the in-process unit and functional suites in `tests/README.md` or call
+   a service's `/registry` over HTTPS with a trusted local CA and a dev token. The Direct phase has
+   no running router, UI, MCP endpoint or login endpoint; those integrations come later.
 
 The databases are created at startup with `EnsureCreated`, which never changes an existing file:
 after an entity change, delete the affected `.db` (see [`AGENTS.md`](AGENTS.md#local-run-workflow)).

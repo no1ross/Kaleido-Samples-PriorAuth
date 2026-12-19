@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Kaleido.Http;
-using Kaleido.Queryable.Http;
+using Kaleido.Transport.Contracts;
+using Kaleido.Transport.Contracts.Queryable;
 
 namespace Kaleido.Samples.PriorAuth.FunctionalTests.Hosting;
 

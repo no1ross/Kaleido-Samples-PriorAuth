@@ -13,10 +13,13 @@
         <_KaleidoPackageCandidate Update="Kaleido.Queryable"><ProjectPath>Capabilities\Queryable\Kaleido.Queryable\Kaleido.Queryable.csproj</ProjectPath></_KaleidoPackageCandidate>
         <_KaleidoPackageCandidate Update="Kaleido.Queryable.Client"><ProjectPath>Capabilities\Queryable\Kaleido.Queryable.Client\Kaleido.Queryable.Client.csproj</ProjectPath></_KaleidoPackageCandidate>
         <_KaleidoPackageCandidate Update="Kaleido.Eventing"><ProjectPath>Events\Kaleido.Eventing\Kaleido.Eventing.csproj</ProjectPath></_KaleidoPackageCandidate>
-        <_KaleidoPackageCandidate Update="Kaleido.Http"><ProjectPath>Transports\Http\Kaleido.Http\Kaleido.Http.csproj</ProjectPath></_KaleidoPackageCandidate>
-        <_KaleidoPackageCandidate Update="Kaleido.Http.Client"><ProjectPath>Transports\Http\Kaleido.Http.Client\Kaleido.Http.Client.csproj</ProjectPath></_KaleidoPackageCandidate>
-        <_KaleidoPackageCandidate Update="Kaleido.Hosting.Http"><ProjectPath>Composed\Hosts\Kaleido.Hosting.Http\Kaleido.Hosting.Http.csproj</ProjectPath></_KaleidoPackageCandidate>
-        <_KaleidoPackageCandidate Update="Kaleido.Clients.Http"><ProjectPath>Composed\Libraries\Kaleido.Clients.Http\Kaleido.Clients.Http.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Transport.Contracts"><ProjectPath>Transports\Kaleido.Transport.Contracts\Kaleido.Transport.Contracts.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Transport.AspNet"><ProjectPath>Transports\Kaleido.Transport.AspNet\Kaleido.Transport.AspNet.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Transport.Client"><ProjectPath>Transports\Kaleido.Transport.Client\Kaleido.Transport.Client.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Hosting.AspNet"><ProjectPath>Composed\Hosts\Kaleido.Hosting.AspNet\Kaleido.Hosting.AspNet.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Clients"><ProjectPath>Composed\Libraries\Kaleido.Clients\Kaleido.Clients.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Registry"><ProjectPath>Capabilities\Registry\Kaleido.Registry\Kaleido.Registry.csproj</ProjectPath></_KaleidoPackageCandidate>
+        <_KaleidoPackageCandidate Update="Kaleido.Queryable.Hosting"><ProjectPath>Capabilities\Queryable\Kaleido.Queryable.Hosting\Kaleido.Queryable.Hosting.csproj</ProjectPath></_KaleidoPackageCandidate>
         <_KaleidoPackageCandidate Update="Kaleido.Provider.SQLite"><ProjectPath>Providers\Kaleido.Provider.SQLite\Kaleido.Provider.SQLite.csproj</ProjectPath></_KaleidoPackageCandidate>
         <_KaleidoPackageCandidate Update="Kaleido.Observability.OpenTelemetry"><ProjectPath>Observability\Observability.OpenTelemetry\Kaleido.Observability.OpenTelemetry.csproj</ProjectPath></_KaleidoPackageCandidate>
         <_KaleidoLocalPackage Include="@(_KaleidoPackageCandidate->WithMetadataValue('IsKaleido', 'True'))" />

@@ -20,7 +20,11 @@ extendedKeyUsage = serverAuth
 [alt_names]
 DNS.1 = referencedata
 DNS.2 = codeset
-DNS.3 = providersearch
-DNS.4 = memberservice
+DNS.3 = provider
+DNS.4 = member
 DNS.5 = intake
 DNS.6 = localhost
+DNS.7 = configuration
+DNS.8 = radiology
+DNS.9 = history
+DNS.10 = eventcollector

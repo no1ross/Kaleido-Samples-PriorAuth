@@ -487,3 +487,4 @@ data/*
 
 # Local Kaleido source switch (AGENTS.md, "Local Kaleido source")
 Kaleido.Local.props
+compose/certs/local-build-ca.crt

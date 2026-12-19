@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Kaleido.Queryable.Http;
+using Kaleido.Transport.Contracts.Queryable;
 using IntakeSteps = Kaleido.Samples.PriorAuth.Intake.Process.Steps;
 using RadiologySteps = Kaleido.Samples.PriorAuth.Radiology.Process.Steps;
 

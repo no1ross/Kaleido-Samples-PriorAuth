@@ -2,10 +2,10 @@ using Kaleido.Samples.PriorAuth.Audit;
 using Kaleido.Samples.PriorAuth.Compliance;
 using Kaleido;
 using Kaleido.Exceptions;
-using Kaleido.Hosting.Http;
+using Kaleido.Hosting.AspNet;
 using Kaleido.Server;
-using Kaleido.Clients.Http;
-using Kaleido.Http.Client.Registration;
+using Kaleido.Clients;
+using Kaleido.Transport.Client.Registration;
 using Kaleido.Observability.OpenTelemetry;
 using Kaleido.Provider.SQLite;
 using Kaleido.Samples.PriorAuth;
@@ -31,7 +31,6 @@ builder.Services.AddScoped<MemberDetailsClient>();
 builder.Services.AddScoped<ProcedureCodeClient>();
 builder.Services.AddScoped<ProductCodeMappingClient>();
 builder.Services.AddScoped<HistoryClient>();
-
 
 // Dev-token auth (sample stand-in for a real IdP); outgoing Kaleido calls get their tokens from
 // DevTokenExchangeHandler (registered on the Kaleido builder below).
@@ -65,7 +64,7 @@ builder.Services.AddKaleido(builder.Configuration, new()
     Assemblies = new[] { typeof(Program).Assembly, typeof(IntakeDbContext).Assembly },
     TypeFilter = type => type.Namespace?.StartsWith("Kaleido.Samples.PriorAuth.Intake", StringComparison.Ordinal) ?? false,
 })
-    .AddHttpHosting(new()
+    .AddHosting(new()
     {
         Server = new()
         {
@@ -73,7 +72,7 @@ builder.Services.AddKaleido(builder.Configuration, new()
             DefaultAuthorization = new(DevAuthPolicies.AuthenticatedUser, []),
         },
         // Sample: return framework diagnostics (e.g. pro_step_not_available) in frameworkMessages.
-        ProcessHttp = new() { IncludeFrameworkMessages = true },
+        Process = new() { IncludeFrameworkMessages = true },
         LocalReaderPolicy = DevAuthPolicies.LocalRegistryReader,
     })
     // Process state, Kaleido's outbox and idempotent requests in one SQLite database: a step's state
@@ -81,7 +80,7 @@ builder.Services.AddKaleido(builder.Configuration, new()
     .AddPriorAuthStores("IntakeProcess")
     // Events: PHI erased, PII kept; logs are configured separately (ADR 0025).
     .AddPriorAuthEventRedaction()
-    .AddHttpClients()
+    .AddClients()
     // Outgoing calls (Kaleido:OnBehalfOfCalls = Exchange): a dev token exchanged for the caller (user +
     // roles + this service as actor), the service's own token for its own calls (no1ross/Kaleido#574).
     .AddKaleidoClientHandler<DevTokenExchangeHandler>()
@@ -113,6 +112,5 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseDevSwaggerUI();
 }
-
 
 app.Run();

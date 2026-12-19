@@ -76,7 +76,7 @@ public sealed class OutOfNetworkTests(PriorAuthHosts hosts)
         await flow.CaptureServicingProviderAsync(inNetwork: false);
 
         var list = await flow.Client.QueryAsync("history", "PriorAuthRecordQueryContextSource", "PriorAuthRecordListViewSource",
-            query: new Kaleido.Queryable.Http.QueryApiBody { Page = new Kaleido.Queryable.Http.QueryApiPage { Size = 100 } });
+            query: new Kaleido.Transport.Contracts.Queryable.QueryApiBody { Page = new Kaleido.Transport.Contracts.Queryable.QueryApiPage { Size = 100 } });
 
         var record = list.Results.Single(x => x.GetProperty("processId").GetGuid() == flow.ProcessId);
         Assert.Equal(JsonValueKind.False, record.GetProperty("servicingProviderInNetwork").ValueKind);

@@ -37,7 +37,7 @@
 - Local Kaleido can be ahead of `KaleidoVersion` (`Directory.Packages.props`). A build error then means the sample needs updating for the newer API; it is not caused by the switch.
 
 ## Local run workflow
-- Prefer the compose file under `compose/` (`docker-compose.yml`; `docker-compose.override.yml` is for local overrides and sets nothing by default): it runs the router and every service as Production. The UI is not in compose and the router neither serves nor proxies it: run it with `npm start` in `ui/` (or Start on the esproj) at `http://localhost:4200` (see [Configuration per environment](#configuration-per-environment))
+- The Direct-only compose file under `compose/` (`docker-compose.yml`; empty local override) runs eight hosts, EventCollector and Aspire with HTTPS; no router or UI in this phase. Build and pack the local Kaleido feed (including .snupkg symbols) with `./scripts/publish-direct.ps1`, then `podman compose -f compose/docker-compose.yml build referencedata` and `podman compose -f compose/docker-compose.yml up --no-build -d` from the repo root; the shared container image builds Direct apps from that feed. It creates local TLS material in a Podman volume.
 - For backend-only work, `dotnet run` the affected services instead
 - If only the UI is changing, prefer running the Angular dev server directly
 - The PriorAuth seeder is now a local-only workflow; it is no longer run as a compose service
@@ -58,8 +58,8 @@
 - View output records describe every property (`[Description]`): KAL2021 is an error in the samples. The descriptions reach the agent with the data (`fieldDescriptions` in MCP results).
 
 ## Configuration per environment
-- **Containers run as Production** (images are built `Release`; compose sets no `ASPNETCORE_ENVIRONMENT`), so they read only each host's `appsettings.json`: container addresses (`http://member:8080`, `http://eventcollector:8080`), `data/...` paths (`/app/data` in the container) and the dashboard's OTLP endpoint `http://aspire-dashboard:18889`. Swagger is Development-only, so it is off in containers.
-- **`dotnet run` is Development**: `appsettings.Development.json` overrides those with `localhost` ports, `../../../data/...` paths (`../../data/...` for the EventCollector) and `http://localhost:4317`.
+- **Containers run as Production** (the local-feed image is built `Debug` for symbols; compose sets no `ASPNETCORE_ENVIRONMENT`), so they read each host's `appsettings.json`: HTTPS container addresses (`https://member:8080`, `https://eventcollector:8080`), `data/...` paths (`/app/data` in the container) and the dashboard's HTTP/protobuf OTLP endpoint `http://aspire-dashboard:18890`. Swagger is Development-only, so it is off in containers.
+- **`dotnet run` is Development**: `appsettings.Development.json` overrides those with HTTPS localhost ports, `../../../data/...` paths (`../../data/...` for the EventCollector) and `http://localhost:4318` (OTLP HTTP/protobuf).
 - Do not set `ASPNETCORE_ENVIRONMENT=Development` in compose: the containers would read the `localhost` settings.
 
 ## Telemetry

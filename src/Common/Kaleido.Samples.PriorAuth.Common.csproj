@@ -31,8 +31,9 @@
     <PackageReference Include="Kaleido.Queryable" />
     <PackageReference Include="Kaleido.Queryable.Client" />
     <PackageReference Include="Kaleido.Eventing" />
-    <PackageReference Include="Kaleido.Http" />
-    <PackageReference Include="Kaleido.Http.Client" />
+    <PackageReference Include="Kaleido.Transport.Contracts" />
+    <PackageReference Include="Kaleido.Transport.Client" />
+    <PackageReference Include="Kaleido.Clients" />
     <PackageReference Include="Kaleido.Provider.SQLite" />
   </ItemGroup>
 
