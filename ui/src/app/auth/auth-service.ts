@@ -1,78 +1,69 @@
-import { Injectable, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { Injectable, signal } from '@angular/core';
+import { InMemoryWebStorage, User, UserManager, WebStorageStateStore } from 'oidc-client-ts';
 
-import { buildRouterUrl } from '../../configuration/urlConfig';
-
-export interface DevLoginResponse {
-    token: string;
-}
-
-export interface DevPersona {
-    name: string;
-    displayName: string;
-    roles: string[];
-}
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-    private readonly http = inject(HttpClient);
-    private readonly tokenKey = 'priorauth.dev.token';
-    private readonly personaKey = 'priorauth.dev.persona';
-
-    readonly personas: DevPersona[] = [
-        { name: 'alice', displayName: 'Alice (no domain role)', roles: [] },
-        { name: 'bob', displayName: 'Bob (Radiology)', roles: ['radiology'] },
-        { name: 'carol', displayName: 'Carol (Admin)', roles: ['admin', 'radiology'] }
-    ];
+    private readonly manager = new UserManager({
+        authority: environment.identity.authority,
+        client_id: environment.identity.clientId,
+        redirect_uri: `${location.origin}/auth/callback`,
+        post_logout_redirect_uri: `${location.origin}/login`,
+        response_type: 'code',
+        scope: environment.identity.scope,
+        userStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }),
+        stateStore: new WebStorageStateStore({ store: sessionStorage }),
+        automaticSilentRenew: false
+    });
+    private readonly identity = signal<User | null>(null);
+    private revision = 0;
 
     readonly token = signal<string | null>(null);
-
-    readonly persona = signal<string | null>(null);
+    readonly name = signal<string | null>(null);
 
     constructor() {
-        // Restore the session only when the token and its persona are both there and the token
-        // has not expired; otherwise the picker would say Anonymous while a token is still sent.
-        const token = localStorage.getItem(this.tokenKey);
-        const persona = localStorage.getItem(this.personaKey);
+        // Restore only a valid in-memory user; returning to the application after a reload
+        // requires the provider's own login flow instead of retaining bearer tokens on disk.
+        this.manager.events.addUserLoaded(user => this.setUser(user));
+        this.manager.events.addUserUnloaded(() => this.setUser(null));
+    }
 
-        if (token && persona && !this.isExpired(token)) {
-            this.token.set(token);
-            this.persona.set(persona);
-        } else {
-            this.logout();
+    async currentToken(): Promise<string | null> {
+        const user = this.identity() ?? await this.manager.getUser();
+        if (!user || user.expired) {
+            this.setUser(null);
+            if (user) await this.manager.removeUser();
+            return null;
         }
+        this.setUser(user);
+        return user.access_token;
     }
 
-    login(name: string): Observable<DevLoginResponse> {
-        return this.http
-            .post<DevLoginResponse>(
-                buildRouterUrl('auth/login'),
-                { name })
-            .pipe(
-                tap(response => {
-                    localStorage.setItem(this.tokenKey, response.token);
-                    localStorage.setItem(this.personaKey, name);
-                    this.token.set(response.token);
-                    this.persona.set(name);
-                }));
+    // The authorization-code exchange happens in the browser against the configured authority.
+    login(): Promise<void> {
+        return this.manager.signinRedirect();
     }
 
-    // Dev token: dev.<base64url(name|roles|actor|expiryUnixSeconds)>.<signature>
-    private isExpired(token: string): boolean {
-        try {
-            const payload = atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'));
-            const expiry = Number(payload.split('|')[3]);
-            return !Number.isFinite(expiry) || expiry * 1000 <= Date.now();
-        } catch {
-            return true;
+    async completeLogin(): Promise<void> {
+        this.setUser(await this.manager.signinRedirectCallback());
+    }
+
+    async logout(): Promise<void> {
+        this.setUser(null);
+        await this.manager.signoutRedirect();
+    }
+
+    cacheScope(): string {
+        return `${this.identity()?.profile.sub ?? 'anonymous'}:${this.revision}`;
+    }
+
+    private setUser(user: User | null): void {
+        if (user?.access_token !== this.token()) {
+            this.revision++;
         }
-    }
-
-    logout(): void {
-        localStorage.removeItem(this.tokenKey);
-        localStorage.removeItem(this.personaKey);
-        this.token.set(null);
-        this.persona.set(null);
+        this.identity.set(user);
+        this.token.set(user?.access_token ?? null);
+        this.name.set(user?.profile.preferred_username?.toString() ?? user?.profile.name ?? null);
     }
 }

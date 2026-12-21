@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 
 import { ProcessSummary } from '../models/event-summary';
 import { EventDetail } from '../models/event-detail';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
     providedIn: 'root'
@@ -13,7 +14,7 @@ export class EventCollectorService {
         inject(HttpClient);
 
     private readonly baseUrl =
-        'http://localhost:8086';
+        environment.eventCollectorBaseUrl;
 
     getProcesses(): Observable<ProcessSummary[]> {
         return this.http.get<ProcessSummary[]>(`${this.baseUrl}/processes`);

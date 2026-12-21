@@ -32,30 +32,22 @@ builder.Services.AddScoped<ProcedureCodeClient>();
 builder.Services.AddScoped<ProductCodeMappingClient>();
 builder.Services.AddScoped<HistoryClient>();
 
-// Dev-token auth (sample stand-in for a real IdP); outgoing Kaleido calls get their tokens from
-// DevTokenExchangeHandler (registered on the Kaleido builder below).
-builder.Services.AddDevAuth();
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowAll", policy =>
-    {
-        policy
-            .AllowAnyOrigin()
-            .AllowAnyMethod()
-            .AllowAnyHeader()
-            // The UI reads the idempotency headers of execute answers across origins (#396).
-            .WithExposedHeaders("Retry-After", "Idempotent-Replayed");
-    });
-});
+// OIDC bearer authentication; outgoing Kaleido calls get their tokens from
+// OAuthTokenExchangeHandler (registered on the Kaleido builder below).
+builder.Services.AddPriorAuthOidc(builder.Configuration);
+builder.Services.AddHttpClient("PriorAuthIdentity");
+// The browser reads idempotency, Registry and correlation headers across origins (#396).
+builder.Services.AddPriorAuthBrowserCors();
 builder.Services.AddDevSwagger();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<IntakeDbContext>()
     .AddDbContextCheck<SqliteKaleidoContextDbContext>("kaleido-sqlite-context-store");
 
+builder.Services.AddTransient<EventPublisherAuthHandler>();
 builder.Services.AddHttpClient("PriorAuthEventCollector", client =>
     client.BaseAddress = new Uri(
         builder.Configuration["Services:EventCollector:BaseUrl"]
-        ?? "http://localhost:8086"));
+        ?? "https://localhost:8086")).AddHttpMessageHandler<EventPublisherAuthHandler>();
 
 builder.Services.AddKaleido(builder.Configuration, new()
 {
@@ -81,9 +73,9 @@ builder.Services.AddKaleido(builder.Configuration, new()
     // Events: PHI erased, PII kept; logs are configured separately (ADR 0025).
     .AddPriorAuthEventRedaction()
     .AddClients()
-    // Outgoing calls (Kaleido:OnBehalfOfCalls = Exchange): a dev token exchanged for the caller (user +
-    // roles + this service as actor), the service's own token for its own calls (no1ross/Kaleido#574).
-    .AddKaleidoClientHandler<DevTokenExchangeHandler>()
+    // Outgoing calls (Kaleido:OnBehalfOfCalls = Exchange): an OAuth exchange preserves the user
+    // while azp names this service; client credentials authorize service-owned calls (no1ross/Kaleido#574).
+    .AddKaleidoClientHandler<OAuthTokenExchangeHandler>()
     .AddOpenTelemetry();
 
 var app = builder.Build();
@@ -92,7 +84,7 @@ app.UseCors("AllowAll");
 
 app.MapHealthChecks("/health");
 
-app.UseDevAuth();
+app.UsePriorAuthOidc();
 
 app.MapKaleido();
 

@@ -5,9 +5,7 @@ type ServiceRouteOverride = Pick<PriorAuthServiceRouteConfig, 'baseUrl'> & Parti
 const serviceRouteTemplates = {
     member:        { key: 'member'        },
     referenceData: { key: 'referencedata' },
-    provider:      { key: 'provider'      },
     codeSet:       { key: 'codeset'       },
-    configuration: { key: 'configuration' },
     intake:        { key: 'intake'        },
     radiology:     { key: 'radiology'     },
     history:       { key: 'history'       },
@@ -18,9 +16,7 @@ export function createServiceRoutes(
     overrides: {
         readonly member: ServiceRouteOverride;
         readonly referenceData: ServiceRouteOverride;
-        readonly provider: ServiceRouteOverride;
         readonly codeSet: ServiceRouteOverride;
-        readonly configuration: ServiceRouteOverride;
         readonly intake: ServiceRouteOverride;
         readonly radiology: ServiceRouteOverride;
         readonly history: ServiceRouteOverride;
@@ -30,9 +26,7 @@ export function createServiceRoutes(
     return [
         { ...serviceRouteTemplates.member,        ...overrides.member        },
         { ...serviceRouteTemplates.referenceData,  ...overrides.referenceData },
-        { ...serviceRouteTemplates.provider,       ...overrides.provider      },
         { ...serviceRouteTemplates.codeSet,        ...overrides.codeSet       },
-        { ...serviceRouteTemplates.configuration,  ...overrides.configuration },
         { ...serviceRouteTemplates.intake,         ...overrides.intake        },
         { ...serviceRouteTemplates.radiology,      ...overrides.radiology     },
         { ...serviceRouteTemplates.history,        ...overrides.history       },

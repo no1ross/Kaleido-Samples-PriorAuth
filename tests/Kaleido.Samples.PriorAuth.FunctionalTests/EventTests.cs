@@ -31,6 +31,34 @@ public sealed class EventTests(PriorAuthHosts hosts)
         Assert.All(events, x => Assert.DoesNotContain(memberName, x.GetProperty("eventJson").GetString(), StringComparison.OrdinalIgnoreCase));
     }
 
+    [Fact]
+    public async Task EventReadsRequireAnAuthorizedAuditor()
+    {
+        using var anonymous = PriorAuthHosts.ClientFor(hosts.EventCollector);
+        using var member = PriorAuthHosts.ClientFor(hosts.EventCollector, Persona.Bob);
+        using var auditor = PriorAuthHosts.ClientFor(hosts.EventCollector, Persona.Carol);
+
+        Assert.Equal(System.Net.HttpStatusCode.Unauthorized,
+            (await anonymous.GetAsync("/events", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden,
+            (await member.GetAsync("/events", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(System.Net.HttpStatusCode.OK,
+            (await auditor.GetAsync("/events", TestContext.Current.CancellationToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task EventIngestRejectsBrowserAndAnonymousCallers()
+    {
+        using var anonymous = PriorAuthHosts.ClientFor(hosts.EventCollector);
+        using var user = PriorAuthHosts.ClientFor(hosts.EventCollector, Persona.Carol);
+        var payload = new { eventType = "forged", context = new { }, @event = new { } };
+
+        Assert.Equal(System.Net.HttpStatusCode.Unauthorized,
+            (await anonymous.PostAsJsonAsync("/events", payload, TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden,
+            (await user.PostAsJsonAsync("/events", payload, TestContext.Current.CancellationToken)).StatusCode);
+    }
+
     private async Task<string> MemberNameAsync(Guid processId)
     {
         var list = await hosts.As(Persona.Bob).QueryAsync("history", "PriorAuthRecordQueryContextSource", "PriorAuthRecordListViewSource",
@@ -42,7 +70,7 @@ public sealed class EventTests(PriorAuthHosts hosts)
     // The outbox relay delivers in the background: wait until every service has delivered some.
     private async Task<IReadOnlyList<JsonElement>> EventsAsync(Guid processId, string[] services)
     {
-        using var client = PriorAuthHosts.ClientFor(hosts.EventCollector);
+        using var client = PriorAuthHosts.ClientFor(hosts.EventCollector, Persona.Carol);
         var deadline = DateTime.UtcNow.AddSeconds(30);
 
         while (true)

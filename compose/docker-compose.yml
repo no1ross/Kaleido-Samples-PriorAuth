@@ -9,6 +9,16 @@ x-direct: &direct
     ASPNETCORE_Kestrel__Certificates__Default__Path: /certs/server.pfx
     SSL_CERT_FILE: /certs/ca.crt
     Services__EventCollector__BaseUrl: https://eventcollector:8080
+    PriorAuth__Identity__Issuer: http://localhost:8180/realms/priorauth
+    PriorAuth__Identity__MetadataAddress: http://keycloak:8080/realms/priorauth/.well-known/openid-configuration
+    PriorAuth__Identity__BackchannelOrigin: http://keycloak:8080
+    PriorAuth__Identity__TokenEndpoint: http://keycloak:8080/realms/priorauth/protocol/openid-connect/token
+    PriorAuth__Identity__AllowInsecureLocalHttp: "true"
+    PriorAuth__Identity__TrustedServiceClients__0: intake
+    PriorAuth__Identity__TrustedServiceClients__1: radiology
+    PriorAuth__Identity__TrustedServiceClients__2: provider
+    PriorAuth__Identity__TrustedServiceClients__3: events-publisher
+    PriorAuth__Events__PublisherClientSecret: ${PRIORAUTH_EVENTS_CLIENT_SECRET:?Set an event publisher secret}
   volumes:
     - ../data:/app/data
     - priorauth-tls:/certs:ro
@@ -20,6 +30,22 @@ x-direct: &direct
     start_period: 30s
 
 services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4.5@sha256:7cde151c91ae3722cb3af367e9ce231e108ad728ba0caadd7f91d9f4641b22a5
+    command: ["start-dev", "--hostname=http://localhost:8180", "--hostname-backchannel-dynamic=true", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${PRIORAUTH_KEYCLOAK_ADMIN_PASSWORD:?Set a local bootstrap password}
+      PRIORAUTH_DEMO_PASSWORD: ${PRIORAUTH_DEMO_PASSWORD:?Set a local demo-user password}
+      PRIORAUTH_INTAKE_CLIENT_SECRET: ${PRIORAUTH_INTAKE_CLIENT_SECRET:?Set an intake service secret}
+      PRIORAUTH_RADIOLOGY_CLIENT_SECRET: ${PRIORAUTH_RADIOLOGY_CLIENT_SECRET:?Set a radiology service secret}
+      PRIORAUTH_PROVIDER_CLIENT_SECRET: ${PRIORAUTH_PROVIDER_CLIENT_SECRET:?Set a provider service secret}
+      PRIORAUTH_EVENTS_CLIENT_SECRET: ${PRIORAUTH_EVENTS_CLIENT_SECRET:?Set an event publisher secret}
+    volumes:
+      - ./priorauth-realm.json:/opt/keycloak/data/import/priorauth-realm.json:ro
+    ports:
+      - "127.0.0.1:8180:8080"
+
   aspire-dashboard:
     image: mcr.microsoft.com/dotnet/aspire-dashboard:8.2
     environment:
@@ -55,6 +81,12 @@ services:
       ASPNETCORE_Kestrel__Certificates__Default__Path: /certs/server.pfx
       SSL_CERT_FILE: /certs/ca.crt
       ConnectionStrings__EventCollector: Data Source=/app/data/eventcollector.db
+      PriorAuth__Identity__Issuer: http://localhost:8180/realms/priorauth
+      PriorAuth__Identity__MetadataAddress: http://keycloak:8080/realms/priorauth/.well-known/openid-configuration
+      PriorAuth__Identity__BackchannelOrigin: http://keycloak:8080
+      PriorAuth__Identity__AllowInsecureLocalHttp: "true"
+      PriorAuth__Identity__Audience: eventcollector
+      PriorAuth__Identity__TrustedServiceClients__0: events-publisher
     depends_on:
       tls-init:
         condition: service_completed_successfully
@@ -148,6 +180,8 @@ services:
       <<: *direct-env
       ConnectionStrings__Provider: Data Source=/app/data/provider.db
       ConnectionStrings__ProviderProcess: Data Source=/app/data/provider-process.db
+      PriorAuth__Identity__ClientId: provider
+      PriorAuth__Identity__ClientSecret: ${PRIORAUTH_PROVIDER_CLIENT_SECRET:?Set a provider service secret}
     command: ["/app/services/Provider/Kaleido.Samples.PriorAuth.Direct.Provider.dll"]
     depends_on:
       referencedata:
@@ -164,6 +198,8 @@ services:
       <<: *direct-env
       ConnectionStrings__Radiology: Data Source=/app/data/radiology.db
       ConnectionStrings__RadiologyProcess: Data Source=/app/data/radiology-process.db
+      PriorAuth__Identity__ClientId: radiology
+      PriorAuth__Identity__ClientSecret: ${PRIORAUTH_RADIOLOGY_CLIENT_SECRET:?Set a radiology service secret}
     command: ["/app/services/Radiology/Kaleido.Samples.PriorAuth.Direct.Radiology.dll"]
     depends_on:
       member:
@@ -186,6 +222,8 @@ services:
       <<: *direct-env
       ConnectionStrings__Intake: Data Source=/app/data/intake.db
       ConnectionStrings__IntakeProcess: Data Source=/app/data/intake-process.db
+      PriorAuth__Identity__ClientId: intake
+      PriorAuth__Identity__ClientSecret: ${PRIORAUTH_INTAKE_CLIENT_SECRET:?Set an intake service secret}
     command: ["/app/services/Intake/Kaleido.Samples.PriorAuth.Direct.Intake.dll"]
     depends_on:
       member:

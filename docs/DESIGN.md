@@ -17,16 +17,15 @@ The sample's behaviour and conventions, one section per topic. Moved from `AGENT
 
 ## Process id on every call (MCP and UI)
 - A request's queries are tracked with its process: every query of a request must carry its process id (`X-Kaleido-Process-Id`).
-- UI: the global `kaleido-correlation-interceptor` already sends it on every request while a process is active; member search etc. still work without one before a process exists.
+- UI: `Kaleido-Client-JS` sends it on active Process steps, Process state reads and process-scoped queries. Before a process exists, searches can run without one. The browser's Angular HTTP interceptors do not apply to the shared client's native `fetch` calls.
 - MCP: the router uses `Kaleido:Mcp:ToolListing = FrontDoor` ([ADR 0016](https://github.com/no1ross/Kaleido/blob/master/docs/decisions/0016-mcp-front-door-tool-listing.md)) with `ListedTools = [history_prior_auth_record_list]`. Its instructions tell the agent to start the intake first and pass that processId on every call, searches included; the adapter sends it as the header and fills a search's own `processId` parameter from it.
 - Radiology's steps and the provider searches they need are not on the agent's tool list: they arrive in `next` (inputs, hints, the search with the processId pre-filled) and run with `call_tool`.
 
 ## Idempotent execute calls (UI)
-- Every step call goes through `ProcessService.executeStep`, which sends it with `IdempotentExecuteService`: a new `Idempotency-Key` per logical call, as the Kaleido .NET clients do ([Kaleido.Http README](https://github.com/no1ross/Kaleido/blob/master/src/Kaleido.Http/README.md), Idempotent execution).
-- The UI's own retries send the same key: after `409 pro_idempotency_in_progress` (waiting `Retry-After`, 1 s when unreadable) and after a lost response (status 0, 502, 503, 504); at most 3 attempts.
-- An identical call (same URL, process id and body) made while one is in flight reuses its key: a double click runs the step once, and both get its answer.
-- `409 pro_idempotency_outcome_unknown` (the service stopped while an earlier attempt ran): the UI reloads the process state and shows a warning; the user decides whether to try again.
-- Every service's CORS policy exposes `Retry-After` and `Idempotent-Replayed`, so the UI can read them in `direct` mode (cross-origin).
+- The active UI sends steps through `ProcessCoordinator.execute` and `Kaleido-Client-JS`'s `process.executeStep`. The client generates one `Idempotency-Key` per invocation and reuses it for that call's transport retries; `ProcessCoordinator.pending` prevents a double click from launching a second invocation.
+- The client retries only safe transient failures and `409 pro_idempotency_in_progress` with `Retry-After`; keyed Process POSTs keep their body, request ID and idempotency key across retries (two retries by default). It does not retry `503 pro_outcome_pending_recovery` or ordinary conflicts.
+- On `409 pro_idempotency_outcome_unknown`, the coordinator reloads process state before the user decides whether to try again.
+- Every Direct service's CORS policy exposes `Retry-After`, `Idempotent-Replayed`, `ETag`, `X-Kaleido-Request-Id` and `X-Kaleido-Process-Id`: the browser reads retry/correlation headers and conditionally revalidates the caller-filtered local Registry using `If-None-Match` (`Cache-Control: private, no-cache`). `AddPriorAuthBrowserCors()` centralizes the current package-backed sample's policy and header list until a Kaleido package containing the `CorsExposedHeadersPolicyName` integration (#682) is available; the host still calls `UseCors("AllowAll")`. The JS client generates a request ID for each logical call, sends it on Registry resolution and capability execution, and logs the echoed server ID for UI-to-service tracing.
 
 ## The member cannot change once the request is under way
 - Radiology's `ValidateMemberStep` / `CaptureMemberStep` exist for a request handed off without a member (service captured first in Intake; `StartRadiologyIntake` then requires Validate Member). They close when the MRI or CT questions are answered (`[AvailableUntil<CaptureMriInfoStep>]`, `[AvailableUntil<ConfirmCtInsteadOfMriStep>]`): the member is settled before those questions in every path.

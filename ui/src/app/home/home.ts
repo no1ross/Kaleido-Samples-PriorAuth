@@ -1,12 +1,7 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { map } from 'rxjs';
 
-import { HistoryListView } from '../history/history-list';
-import { ProcessService } from '../kaleido/services/process-service';
-import { ProcessStateService } from '../process/services/process-state-service';
-import { RegistryCatalog } from '../registries/registry-catalog';
+import { ProcessCoordinator } from '../process/services/process-coordinator';
 
 @Component({
     selector: 'priorauth-home',
@@ -16,72 +11,27 @@ import { RegistryCatalog } from '../registries/registry-catalog';
     styleUrl: './home.scss'
 })
 export class PriorAuthHome {
-    private readonly processService =
-        inject(ProcessService);
-
-    private readonly processState =
-        inject(ProcessStateService);
-
-    private readonly router =
-        inject(Router);
-
-    readonly processId =
-        computed(() => this.processState.state().processId);
+    private readonly router = inject(Router);
+    readonly process = inject(ProcessCoordinator);
+    readonly isStarting = signal(false);
+    readonly startError = signal<string | null>(null);
 
     /**
-     * The registry is filtered per caller: History is offered only when the caller may query its
-     * list view (an anonymous caller may not).
+     * The service creates the process before any searches so every query can carry its ID.
+     * Subsequent actions come exclusively from the server's returned Process state.
      */
-    readonly canViewHistory =
-        toSignal(
-            inject(RegistryCatalog).loadState().pipe(
-                map(state => state.queryableViews.some(x => x.view.name === HistoryListView))),
-            { initialValue: false });
-
-    readonly isStarting =
-        signal(false);
-
-    readonly startError =
-        signal<string | undefined>(undefined);
-
-    startIntake(): void {
-        if (this.isStarting()) {
-            return;
-        }
-
+    async startIntake(): Promise<void> {
+        if (this.isStarting()) return;
         this.isStarting.set(true);
-        this.startError.set(undefined);
-
-        this.processService
-            .executeStep<object, object>('StartIntakeStep', {
-                processId: undefined,
-                processStep: {}
-            })
-            .subscribe({
-                next: () => {
-                    this.isStarting.set(false);
-                },
-                error: () => {
-                    this.isStarting.set(false);
-                    this.startError.set('Failed to start intake session. Please try again.');
-                }
-            });
-    }
-
-    goToMemberSearch(): void {
-        const id = this.processId();
-        void this.router.navigate(
-            id
-                ? ['/process', id, 'member-search']
-                : ['/process', 'new', 'member-search']);
-    }
-
-    goToRequestedService(): void {
-        const id = this.processId();
-        void this.router.navigate(
-            id
-                ? ['/process', id, 'requested-service']
-                : ['/process', 'new', 'requested-service']);
+        this.startError.set(null);
+        try {
+            const id = await this.process.start();
+            await this.router.navigate(['/process', id]);
+        } catch {
+            this.startError.set(this.process.error() ?? 'Unable to start an intake.');
+        } finally {
+            this.isStarting.set(false);
+        }
     }
 
     goToHistory(): void {

@@ -19,28 +19,20 @@ builder.Services.AddDbContext<CodeSetDbContext>(
     options => options.UseSqlite(codeSetConnectionString));
 
 
-// Dev-token auth (sample stand-in for a real IdP).
-builder.Services.AddDevAuth();
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowAll", policy =>
-    {
-        policy
-            .AllowAnyOrigin()
-            .AllowAnyMethod()
-            .AllowAnyHeader()
-            // The UI reads the idempotency headers of execute answers across origins (#396).
-            .WithExposedHeaders("Retry-After", "Idempotent-Replayed");
-    });
-});
+// OIDC bearer authentication; local Keycloak is the sample identity provider.
+builder.Services.AddPriorAuthOidc(builder.Configuration);
+// The browser reads idempotency, Registry and correlation headers across origins (#396).
+builder.Services.AddPriorAuthBrowserCors();
 builder.Services.AddDevSwagger();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<CodeSetDbContext>();
 
+builder.Services.AddHttpClient("PriorAuthIdentity");
+builder.Services.AddTransient<EventPublisherAuthHandler>();
 builder.Services.AddHttpClient("PriorAuthEventCollector", client =>
     client.BaseAddress = new Uri(
         builder.Configuration["Services:EventCollector:BaseUrl"]
-        ?? "http://localhost:8086"));
+        ?? "https://localhost:8086")).AddHttpMessageHandler<EventPublisherAuthHandler>();
 
 builder.Services.AddKaleido(builder.Configuration, new()
 {
@@ -72,7 +64,7 @@ var app = builder.Build();
 app.UseCors("AllowAll");
 
 app.MapHealthChecks("/health");
-app.UseDevAuth();
+app.UsePriorAuthOidc();
 
 app.MapKaleido();
 

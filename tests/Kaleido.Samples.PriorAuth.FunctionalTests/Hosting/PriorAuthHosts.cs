@@ -158,7 +158,11 @@ public sealed class PriorAuthHosts : IAsyncLifetime
 
     private Dictionary<string, string> Settings(params (string Name, string File)[] connectionStrings)
     {
-        var settings = new Dictionary<string, string>();
+        var settings = new Dictionary<string, string>
+        {
+            ["PriorAuth:Identity:ClientSecret"] = "test-only-placeholder",
+            ["PriorAuth:Events:PublisherClientSecret"] = "test-only-placeholder"
+        };
 
         foreach (var (name, file) in connectionStrings)
         {

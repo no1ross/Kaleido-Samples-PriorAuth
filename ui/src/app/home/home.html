@@ -1,45 +1,16 @@
 <section class="home-page">
     <div class="home-hero">
         <div class="home-hero__content">
-            <div class="home-hero__eyebrow">Prior Authorization</div>
-            <h2>Start a new prior auth process</h2>
-
-            <p>
-                Start an intake session to generate a process ID, then select a member or procedure to continue.
-            </p>
-
-            @if (startError()) {
-                <p class="home-hero__error">{{ startError() }}</p>
-            }
-
+            <div class="home-hero__identity"><img src="/kaleido-logo-light.svg" alt="Kaleido" width="180" height="54" /><span>Prior Authorization</span></div>
+            <div class="home-hero__eyebrow">A process-led experience</div>
+            <h2>The next step is always yours to discover.</h2>
+            <p>Start an authorization and follow the actions your process makes available. Member details, requested services, clinical questions and review appear when they matter.</p>
+            @if (startError()) { <p class="home-hero__error" role="alert">{{ startError() }}</p> }
             <div class="home-hero__actions">
-                <button
-                    type="button"
-                    class="primary-button"
-                    [disabled]="isStarting()"
-                    (click)="startIntake()">
-                    {{ isStarting() ? 'Starting...' : 'Start' }}
+                <button type="button" class="primary-button" [disabled]="isStarting()" (click)="startIntake()">
+                    {{ isStarting() ? 'Starting intake…' : 'Start prior authorization' }}
                 </button>
-                <button
-                    type="button"
-                    class="secondary-button"
-                    (click)="goToMemberSearch()">
-                    Select Member
-                </button>
-                <button
-                    type="button"
-                    class="secondary-button"
-                    (click)="goToRequestedService()">
-                    Select Procedure
-                </button>
-                @if (canViewHistory()) {
-                    <button
-                        type="button"
-                        class="secondary-button"
-                        (click)="goToHistory()">
-                        View History
-                    </button>
-                }
+                <button type="button" class="secondary-button" (click)="goToHistory()">Open history</button>
             </div>
         </div>
     </div>

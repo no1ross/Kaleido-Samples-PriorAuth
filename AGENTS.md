@@ -8,7 +8,7 @@
 - `compose/` contains local orchestration files
 - `ui/` is the Angular frontend; `ui/priorauth-ui.esproj` makes it a Visual Studio project (Start runs `npm start`, so `ng` need not be on PATH). The npm scripts stay the build and test commands; the CI filter leaves the esproj out
 - The active .NET 10 Direct ASP.NET Core hosts are `src/Services/*/Kaleido.Samples.PriorAuth.Direct.*.csproj` (grouped under Direct/Services in the solutions); the old host csprojs and `src/Router/` are parked for later router-based work. `EventCollector/` receives the services' events, and `Seeder/` seeds the shared databases
-- `src/Common/` holds the steps, handlers, query sources, data and dev auth the services share
+- `src/Common/` holds the steps, handlers, query sources, data and provider-neutral OIDC auth the Direct services share (dev tokens are confined to the parked router and test fixture)
 - `tests/` holds the unit tests (`Kaleido.Samples.PriorAuth.UnitTests`) and the functional tests that run the whole sample in-process (`Kaleido.Samples.PriorAuth.FunctionalTests`)
 
 ## Verification
@@ -26,8 +26,10 @@
 
 ## UI dependencies
 - `npm audit` in `ui/` is kept at 0 (no1ross/Kaleido#97). Upgrade with versions published at least 7 days earlier (Dependabot's cooldown is 7 days); never `npm audit fix --force`. `npm install --before=<date>` re-resolves without picking a newer transitive release.
-- `package.json` `overrides` pin `vite` 7.3.7 and `@modelcontextprotocol/sdk` 1.32.1, the fixed versions that `@angular/build`/`@angular/cli` 21.2.28 depend on. **Remove both overrides when Angular is updated to 21.2.28 or later**: they would otherwise hold back the Vite and MCP SDK versions Angular asks for.
-- Security overrides (#20): `undici@6` 6.29.1 and `undici@7` 7.30.1 (`@angular/build` 21.2.28 still pins a vulnerable 7.x; also `jsdom`, `node-gyp`), `fast-uri@3` 3.1.9 (`ajv`), `body-parser@2` 2.4.0 (`express` under the MCP SDK), `minimatch@10` 11.0.2 (GHSA-g3hv-75wg-m249; `@tufjs/models`, `ignore-walk`) and `glob@13` 14.0.3 (GHSA-3g3m-2fjr-6pw4; `@npmcli/package-json`, `cacache`), all under `@angular/cli`; no 10.x/13.x fix exists. Remove each once its dependents ask for the fixed version or later. fast-uri 3.1.9 and body-parser 2.4.0 were taken under 7 days old: a one-time exception for these security fixes, approved by the maintainer.
+- Angular build/CLI 22.3.1 and core 22.3.3 are pinned to releases at least seven days old; the old Vite and MCP SDK overrides were removed once the CLI supplied fixed versions. Angular 22 needs Node 22.22.3+, 24.15.0+ or 26+. On this machine the system Node 24.13.1 is too old; use `npx --yes --package=node@24.15.0 -c "npm run build"` (or update Node normally) and the same wrapper for `npm test`.
+- When iterating on sibling `Kaleido-Client-JS`, build the client and restart the Angular dev server with `npm start -- --prebundle=false` so Vite does not serve a stale prebundled library; use the supported Node wrapper above on this machine.
+- Procedure lookup is a two-character typeahead using Registry-described lookup/display fields and a Queryable; selection fills the code, then Continue submits it. Never infer MRI/CT from search text or hardcode procedure code ranges or answer values in Angular: the backend Process response chooses the next step and its configured questions. The Direct-mode fallback lookup map is a sample limitation, not a source of option values.
+- Security overrides (#20): `undici@6` 6.29.1 and `undici@7` 7.30.1 (`@angular/build` 21.2.28 still pins a vulnerable 7.x; also `jsdom`, `node-gyp`), `fast-uri@3` 3.1.9 (`ajv`), `body-parser@2` 2.4.0 (`express` under the MCP SDK), `minimatch@10` 11.0.8 (`@tufjs/models`, `ignore-walk`) and `glob@13` 14.0.6 (`@npmcli/package-json`, `cacache`), all under `@angular/cli`; no 10.x/13.x fix exists. Remove each once its dependents ask for the fixed version or later. fast-uri 3.1.9 and body-parser 2.4.0 were taken under 7 days old: a one-time exception for these security fixes, approved by the maintainer.
 
 ## Local Kaleido source
 - `UseLocalKaleido=true` references the Kaleido repository next to this one instead of packages. `Directory.Build.targets` maps each `Kaleido*` PackageReference to its moved project path under `$(KaleidoSourceRoot)` (default `..\Kaleido\src\`), and references the prebuilt consumer analyzer at `..\Kaleido\tools\analyzers\Kaleido.Analyzers`. A missing mapped project fails the build with its path. Build Kaleido separately in Debug; build this sample with `-p:UseLocalKaleido=true -p:BuildProjectReferences=false` to use its prebuilt outputs without building Kaleido. Build Common first, then the sample-only `Kaleido.Samples.PriorAuth.CI.slnf` with `-m:1` to build sample dependencies in order.
@@ -37,7 +39,7 @@
 - Local Kaleido can be ahead of `KaleidoVersion` (`Directory.Packages.props`). A build error then means the sample needs updating for the newer API; it is not caused by the switch.
 
 ## Local run workflow
-- The Direct-only compose file under `compose/` (`docker-compose.yml`; empty local override) runs eight hosts, EventCollector and Aspire with HTTPS; no router or UI in this phase. Build and pack the local Kaleido feed (including .snupkg symbols) with `./scripts/publish-direct.ps1`, then `podman compose -f compose/docker-compose.yml build referencedata` and `podman compose -f compose/docker-compose.yml up --no-build -d` from the repo root; the shared container image builds Direct apps from that feed. It creates local TLS material in a Podman volume.
+- The Direct-only compose file under `compose/` (`docker-compose.yml`; empty local override) runs eight hosts, EventCollector, local Keycloak and Aspire; no router or UI in compose. Set the local secret environment variables listed in `docs/AUTH.md` before using compose. Build and pack the local Kaleido feed (including .snupkg symbols) with `./scripts/publish-direct.ps1`, then `podman compose -f compose/docker-compose.yml build referencedata`, `podman compose -f compose/docker-compose.yml up -d keycloak` (wait for realm discovery), and `podman compose -f compose/docker-compose.yml up --no-build -d intake` from the repo root; start `aspire-dashboard` separately when needed, as the local Podman VM has only 2 GiB; the shared container image builds Direct apps from that feed. It creates local TLS material in a Podman volume.
 - For backend-only work, `dotnet run` the affected services instead
 - If only the UI is changing, prefer running the Angular dev server directly
 - The PriorAuth seeder is now a local-only workflow; it is no longer run as a compose service
@@ -76,7 +78,7 @@
 
 Read the section before changing the code it describes:
 
-- [`docs/AUTH.md`](docs/AUTH.md): the auth model (dev tokens, policies, personas, the token exchange on outgoing calls).
+- [`docs/AUTH.md`](docs/AUTH.md): the active OIDC auth model, local Keycloak realm, policies and token exchange on outgoing calls.
 - [`docs/DESIGN.md`: History records](docs/DESIGN.md#history-records)
 - [`docs/DESIGN.md`: Audit fields](docs/DESIGN.md#audit-fields)
 - [`docs/DESIGN.md`: Process id on every call (MCP and UI)](docs/DESIGN.md#process-id-on-every-call-mcp-and-ui)

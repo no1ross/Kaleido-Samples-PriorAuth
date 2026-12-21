@@ -1,3 +1,4 @@
+using Kaleido.Samples.PriorAuth.Auth;
 using Kaleido.Samples.PriorAuth.Compliance;
 using System.Globalization;
 using System.Text.Json.Nodes;
@@ -87,6 +88,9 @@ var eventCollectorConnectionString =
 builder.Services.AddDbContext<EventCollectorDbContext>(
     options => options.UseSqlite(eventCollectorConnectionString));
 
+builder.Services.AddPriorAuthOidc(builder.Configuration);
+builder.Services.AddAuthorization(options => options.AddPolicy("AuditReader", policy =>
+    policy.RequireAuthenticatedUser().RequireRole("admin")));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks()
@@ -106,6 +110,7 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 app.UseCors("AllowAll");
+app.UsePriorAuthOidc();
 
 app.MapHealthChecks("/health");
 
@@ -168,7 +173,7 @@ app.MapPost("/events", async (
     await dbContext.SaveChangesAsync(cancellationToken);
 
     return Results.Accepted();
-});
+}).RequireAuthorization(DevAuthPolicies.LocalRegistryReader);
 
 // GET /events — recent events, newest first
 app.MapGet("/events", async (
@@ -196,7 +201,7 @@ app.MapGet("/events", async (
             .ToListAsync(cancellationToken);
 
     return Results.Ok(events);
-});
+}).RequireAuthorization("AuditReader");
 
 // GET /events/by-request/{requestId} — all events for a correlation request
 app.MapGet("/events/by-request/{requestId}", async (
@@ -226,7 +231,7 @@ app.MapGet("/events/by-request/{requestId}", async (
             .ToListAsync(cancellationToken);
 
     return Results.Ok(events);
-});
+}).RequireAuthorization("AuditReader");
 
 // GET /events/by-process/{processId} — all events for a process
 app.MapGet("/events/by-process/{processId:guid}", async (
@@ -256,7 +261,7 @@ app.MapGet("/events/by-process/{processId:guid}", async (
             .ToListAsync(cancellationToken);
 
     return Results.Ok(events);
-});
+}).RequireAuthorization("AuditReader");
 
 // GET /processes — distinct processes with summary info
 app.MapGet("/processes", async (
@@ -278,6 +283,6 @@ app.MapGet("/processes", async (
             .ToListAsync(cancellationToken);
 
     return Results.Ok(processes);
-});
+}).RequireAuthorization("AuditReader");
 
 app.Run();

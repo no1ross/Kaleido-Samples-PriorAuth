@@ -1,9 +1,9 @@
 :host {
     display: block;
     min-height: 100vh;
-    background: #f6f8fb;
-    color: #172033;
-    font-family: Inter, "Segoe UI", sans-serif;
+    background: var(--kaleido-mist);
+    color: var(--kaleido-ink);
+    font-family: var(--kaleido-font-sans);
 }
 
 .shell {
@@ -16,8 +16,9 @@
     align-items: center;
     gap: 1.5rem;
     padding: 1.5rem 2rem;
-    background: #fff;
-    border-bottom: 1px solid #dbe2ea;
+    background: var(--kaleido-navy);
+    color: var(--kaleido-white);
+    border-bottom: 1px solid var(--kaleido-navy-2);
 }
 
 .shell__header h1 {
@@ -27,7 +28,7 @@
 
 .shell__header p {
     margin: 0.35rem 0 0;
-    color: #556070;
+    color: #c8d2e8;
 }
 
 .shell__nav {
@@ -38,15 +39,15 @@
 
 .shell__nav a {
     text-decoration: none;
-    color: #315efb;
+    color: var(--kaleido-cyan);
     padding: 0.65rem 1rem;
     border-radius: 999px;
-    background: #edf2ff;
+    background: var(--kaleido-navy-2);
     font-weight: 600;
 }
 
 .shell__nav a.is-active {
-    background: #315efb;
+    background: var(--kaleido-indigo);
     color: #fff;
 }
 
@@ -56,12 +57,12 @@
     align-items: flex-start;
     gap: 0.1rem;
     font-size: 0.75rem;
-    color: #556070;
+    color: #c8d2e8;
 
     strong {
         font-family: monospace;
         font-size: 0.78rem;
-        color: #315efb;
+        color: var(--kaleido-cyan);
         font-weight: 600;
     }
 }
@@ -78,7 +79,7 @@
     background: transparent;
     padding: 0;
     cursor: pointer;
-    color: #315efb;
+    color: var(--kaleido-cyan);
     font-size: 0.75rem;
     font-weight: 600;
     text-decoration: underline;
@@ -91,4 +92,29 @@
 
 .shell--process .shell__content {
     padding-top: 1rem;
+}
+
+.shell__persona {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+
+.shell__persona button {
+    color: white;
+    background: transparent;
+    border: 1px solid var(--kaleido-cyan);
+    border-radius: .5rem;
+    padding: .55rem .9rem;
+    cursor: pointer;
+}
+
+.shell__nav a:focus-visible, .shell__persona button:focus-visible {
+    outline: 3px solid var(--kaleido-teal);
+    outline-offset: 3px;
+}
+
+@media (max-width: 780px) {
+    .shell__header { flex-direction: column; align-items: start; padding: 1.25rem; }
+    .shell__content { padding: 1.25rem; }
 }

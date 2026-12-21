@@ -1,0 +1,107 @@
+{
+  "realm": "priorauth",
+  "enabled": true,
+  "registrationAllowed": false,
+  "roles": {
+    "realm": [
+      { "name": "radiology" },
+      { "name": "admin" },
+      { "name": "priorauth-service" }
+    ]
+  },
+  "clients": [
+    { "clientId": "member", "enabled": true, "publicClient": true, "bearerOnly": true },
+    { "clientId": "codeset", "enabled": true, "publicClient": true, "bearerOnly": true },
+    { "clientId": "configuration", "enabled": true, "publicClient": true, "bearerOnly": true },
+    { "clientId": "history", "enabled": true, "publicClient": true, "bearerOnly": true },
+    { "clientId": "referencedata", "enabled": true, "publicClient": true, "bearerOnly": true },
+    { "clientId": "eventcollector", "enabled": true, "publicClient": true, "bearerOnly": true },
+    {
+      "clientId": "priorauth-ui",
+      "name": "PriorAuth UI",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": { "pkce.code.challenge.method": "S256" },
+      "protocolMappers": [
+        { "name": "intake-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "intake", "access.token.claim": "true" } },
+        { "name": "member-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "member", "access.token.claim": "true" } },
+        { "name": "codeset-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "codeset", "access.token.claim": "true" } },
+        { "name": "referencedata-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "referencedata", "access.token.claim": "true" } },
+        { "name": "provider-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "provider", "access.token.claim": "true" } },
+        { "name": "configuration-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "configuration", "access.token.claim": "true" } },
+        { "name": "radiology-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "radiology", "access.token.claim": "true" } },
+        { "name": "history-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "history", "access.token.claim": "true" } },
+        { "name": "events-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "eventcollector", "access.token.claim": "true" } }
+      ]
+    },
+    {
+      "clientId": "intake",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${PRIORAUTH_INTAKE_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "attributes": { "standard.token.exchange.enabled": "true" },
+      "protocolMappers": [
+        { "name": "all-services", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "radiology", "access.token.claim": "true" } },
+        { "name": "member-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "member", "access.token.claim": "true" } },
+        { "name": "codeset-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "codeset", "access.token.claim": "true" } },
+        { "name": "provider-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "provider", "access.token.claim": "true" } },
+        { "name": "history-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "history", "access.token.claim": "true" } },
+        { "name": "configuration-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "configuration", "access.token.claim": "true" } }
+      ]
+    },
+    {
+      "clientId": "radiology",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${PRIORAUTH_RADIOLOGY_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "attributes": { "standard.token.exchange.enabled": "true" },
+      "protocolMappers": [
+        { "name": "member-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "member", "access.token.claim": "true" } },
+        { "name": "codeset-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "codeset", "access.token.claim": "true" } },
+        { "name": "provider-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "provider", "access.token.claim": "true" } },
+        { "name": "configuration-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "configuration", "access.token.claim": "true" } },
+        { "name": "history-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "history", "access.token.claim": "true" } }
+      ]
+    },
+    {
+      "clientId": "events-publisher",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${PRIORAUTH_EVENTS_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "protocolMappers": [
+        { "name": "eventcollector-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "eventcollector", "access.token.claim": "true" } }
+      ]
+    },
+    {
+      "clientId": "provider",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${PRIORAUTH_PROVIDER_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "attributes": { "standard.token.exchange.enabled": "true" },
+      "protocolMappers": [
+        { "name": "referencedata-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "referencedata", "access.token.claim": "true" } }
+      ]
+    }
+  ],
+  "users": [
+    { "username": "service-account-intake", "serviceAccountClientId": "intake", "enabled": true, "realmRoles": ["priorauth-service"] },
+    { "username": "service-account-radiology", "serviceAccountClientId": "radiology", "enabled": true, "realmRoles": ["priorauth-service"] },
+    { "username": "service-account-provider", "serviceAccountClientId": "provider", "enabled": true, "realmRoles": ["priorauth-service"] },
+    { "username": "service-account-events-publisher", "serviceAccountClientId": "events-publisher", "enabled": true, "realmRoles": ["priorauth-service"] },
+    { "username": "alice", "firstName": "Alice", "lastName": "Intake", "email": "alice@priorauth.local", "enabled": true, "emailVerified": true, "credentials": [{ "type": "password", "value": "${PRIORAUTH_DEMO_PASSWORD}", "temporary": false }] },
+    { "username": "bob", "firstName": "Bob", "lastName": "Radiology", "email": "bob@priorauth.local", "enabled": true, "emailVerified": true, "realmRoles": ["radiology"], "credentials": [{ "type": "password", "value": "${PRIORAUTH_DEMO_PASSWORD}", "temporary": false }] },
+    { "username": "carol", "firstName": "Carol", "lastName": "Admin", "email": "carol@priorauth.local", "enabled": true, "emailVerified": true, "realmRoles": ["radiology", "admin"], "credentials": [{ "type": "password", "value": "${PRIORAUTH_DEMO_PASSWORD}", "temporary": false }] }
+  ]
+}

@@ -1,24 +1,29 @@
-# Auth model
+# Authentication and authorization
 
-How the sample authenticates and authorizes: the dev tokens standing in for an identity provider, the policies, the personas. Moved from `AGENTS.md`, which links here.
+The active Direct hosts accept signed OIDC/OAuth 2.0 bearer tokens. The local sample authority is Keycloak; the services depend on ASP.NET Core JWT validation, claims and OAuth token requests, not a Keycloak SDK. A different authority can be configured with its issuer, metadata/backchannel URL, audiences, role claim path, client IDs and credentials.
 
-## Auth model
+## Run the local authority
 
-The sample's dev auth (`src/Common/Auth`) stands in for a real IdP. Kaleido itself only reads `ClaimTypes.Role` and evaluates policies.
+`compose/docker-compose.yml` starts a pinned Keycloak container on `http://localhost:8180`; `compose/priorauth-realm.json` imports the `priorauth` realm. Before `podman compose -f compose/docker-compose.yml up`, supply these environment variables privately through your shell or a git-ignored `compose/.env` (Visual Studio's Compose project also reads that file for status polling; do not commit values):
 
-- **Every host sets `AddKaleido(…, o => o.AuthorizationMode = KaleidoAuthorizationMode.ZeroTrust)`**, router included. Each leaf defines `DefaultAuthorization` (an explicit service rule), overridden by a capability's `[KaleidoAuthorization]`. A capability with neither is omitted from discovery and endpoint mapping, and denied by generic execution. The router filters the aggregate by the leaf's effective rules.
-  - Intake, Member, CodeSet, ReferenceData, History: `Policy = DevAuthPolicies.AuthenticatedUser` (any logged-in caller).
-  - Provider, Configuration: `Policy = DevAuthPolicies.InternalCaller` (service-to-service only).
-  - Radiology: `Roles = "radiology"`.
-  - Exceptions: `StartRadiologyIntakeStep` needs `radiology` **and** `OnBehalfOfUser`; `GenerateSnapshotStep`, `UpsertPriorAuthRecordStep`, and ReferenceData `PlanQueryContextSource` need `InternalCaller`.
-- **Roles describe the user; the actor claim describes the call; the principal type says whether a user is behind it.** No user ever gets an `internal` or `intake` role. Every token carries `kaleido_principal` (`user` or `service`), signed into it.
-  - Direct user call: name + the user's roles, `kaleido_principal = user`.
-  - On-behalf-of hop (`DevTokenExchangeHandler`, added with `AddKaleidoClientHandler<T>()` on hosts with `Kaleido:OnBehalfOfCalls = Exchange`, [ADR 0038](https://github.com/no1ross/Kaleido/blob/master/docs/decisions/0038-the-authentication-model.md)): a new dev token with the same name + roles, plus `act = {calling service}` (the standard actor claim; Kaleido records it as the caller's actor on events and spans), `kaleido_principal = user`.
-  - Pure service token (`IssueServiceToken`, used by the router's registry clients and by outbound calls with no inbound user): `svc-{service}`, service app roles (`radiology, admin`), plus the actor claim, `kaleido_principal = service`.
-- **`InternalCaller` policy** = actor claim present. Use `Policy = DevAuthPolicies.InternalCaller` for capabilities that must never be called directly by a consumer; a service acting on its own passes it.
-- **`OnBehalfOfUser` policy** = actor claim present **and** `kaleido_principal = user`. Use it for a handoff that must carry a real user: combine it with `Roles` for the user's role (`StartRadiologyIntakeStep` = `radiology` + `OnBehalfOfUser`). A pure service token never passes it, even though its app roles include `radiology`, so the router's aggregate (fetched with its service token) does not list that step; no consumer could call it directly anyway.
-- **Personas** (router `/auth/login`):
-  - `alice`: no domain role. Can use Intake, but is refused at the Radiology handoff.
-  - `bob`: `radiology`.
-  - `carol`: `admin, radiology`.
-- The router (MCP) uses the same handler with `Kaleido:OnBehalfOfCalls = Exchange` (`AddMcp()` requires it: the agent's token is never passed through) and `DevAuth:ExchangeActsAs = User`: a tool call carries a new dev token for the user that names no actor (an actor would satisfy `InternalCaller`), and its registry fetches keep the router's service token. Anonymous callers stay anonymous on every hop: Kaleido's guard sends nothing for them, whatever a handler sets.
+- `PRIORAUTH_KEYCLOAK_ADMIN_PASSWORD` for local administration;
+- `PRIORAUTH_DEMO_PASSWORD` for the local `alice`, `bob` and `carol` accounts;
+- `PRIORAUTH_INTAKE_CLIENT_SECRET`, `PRIORAUTH_RADIOLOGY_CLIENT_SECRET`, `PRIORAUTH_PROVIDER_CLIENT_SECRET` and `PRIORAUTH_EVENTS_CLIENT_SECRET` for confidential service clients.
+
+The realm import substitutes these variables; existing realms are not overwritten on restart. To provision a fresh realm, use a fresh Keycloak data store rather than deleting an existing realm without checking its contents. Keycloak's `start-dev` and HTTP issuer are for the local sample only. The UI client is public, uses authorization code with PKCE, and has no secret. Direct API calls require a valid token whose audience includes that service. The `admin` role is required to browse EventCollector; only the `events-publisher` service account can ingest events.
+
+## Caller and service identities
+
+`PriorAuthOidcExtensions` validates signing keys, issuer, audience and expiration, maps configured roles to ASP.NET roles, and enforces service policies. A user token issued to `priorauth-ui` is authenticated but cannot satisfy an internal-only capability. A client-credentials token has the reserved `priorauth-service` role. An exchanged user token preserves the user's subject and roles but its signed `azp` identifies the exchanging confidential client (`intake`, `radiology` or `provider`); only allowlisted service clients satisfy `InternalCaller` or `OnBehalfOfUser`, and the latter excludes service accounts. Kaleido records the validated caller and actor from `azp`/`act` without requiring one provider-specific claim.
+
+`OAuthTokenExchangeHandler` uses the host-configured OAuth token endpoint: client credentials for service-owned calls, and standard token exchange scoped to the destination service for calls on behalf of the user. The Direct hosts keep `Kaleido:Client:OnBehalfOfCalls = Exchange`; the inner Kaleido guard prevents forwarding the incoming token as a substitute. The same caller-filtered Registry and ASP.NET authorization policies protect discovery and execution. Intake, Member, CodeSet, ReferenceData and History accept authenticated users; Provider and Configuration require trusted service callers; Radiology requires the `radiology` role and its handoff additionally requires a trusted service acting for a user.
+
+Services in containers obtain Keycloak's metadata and signing keys from `http://keycloak:8080`, while checking the public issuer `http://localhost:8180/realms/priorauth`. The backchannel handler rewrites only the configured issuer origin for key retrieval. For `dotnet run`, Development settings use the local issuer and token endpoint; pass the matching service client secret through `PriorAuth__Identity__ClientSecret` and the event-publisher secret through `PriorAuth__Events__PublisherClientSecret` in the environment. Do not include secrets in appsettings or browser assets.
+
+The old HMAC dev-token implementation remains for the in-process test fixture and parked router; active Direct hosts and EventCollector do not register it. Tests inject it only through `ConfigureTestServices` and emulate the token endpoint on localhost, so backend tests need no running Keycloak. Run `pwsh -NoProfile -File scripts/smoke-keycloak.ps1` from the repository root after building the Direct projects, `../Kaleido-Client-JS` and the Angular production bundle and seeding the databases. This starts a disposable Keycloak instance and all Direct hosts, verifies real tokens through Registry/Intake/Radiology/EventCollector and the shared JavaScript client, and uses local Edge via Playwright for a full PKCE browser flow: procedure and member searches, Intake → Radiology handoff, questions, provider selection, review and submission. It adds test processes to the configured local databases, so do not run it against data whose contents must remain unchanged. It creates a temporary container with generated, unprinted credentials, enables password grant only on that disposable instance for automated testing, and stops only the processes it started. Real local token-exchange checks verify that the user `sub` and roles survive Intake → Radiology → Provider exchanges while `azp` and audience change to the authorized destination.
+
+## Container verification
+
+The compose image builds against the locally packed Kaleido feed under `artifacts/kaleido-packages` at the version in `artifacts/kaleido-version.txt`, not against `Directory.Packages.props`'s pinned remote preview. If those artifacts are absent or stale, run `pwsh -NoProfile -File scripts/publish-direct.ps1` (its build, pack and package-consumer checks must succeed). Then run `podman compose -f compose/docker-compose.yml build referencedata`. The Direct container image is shared by all services.
+
+`pwsh -NoProfile -File scripts/smoke-compose.ps1` uses that image to start a uniquely named temporary compose project, waits for the imported Keycloak realm before starting Intake and its dependencies, and verifies authenticated Registry V1 plus EventCollector access denial. It generates unprinted credentials and stops only its own containers; the temporary TLS volume remains after the smoke unless you explicitly remove that specific volume. This was validated with the existing local Kaleido package feed; no GitHub Packages credential is required for this container path.

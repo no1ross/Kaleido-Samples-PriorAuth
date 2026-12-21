@@ -1,10 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 
-import { ProcessStateService } from './process/services/process-state-service';
+import { ProcessCoordinator } from './process/services/process-coordinator';
 import { AuthService } from './auth/auth-service';
-import { RegistryCatalog } from './registries/registry-catalog';
+import { PriorAuthKaleidoClient } from './kaleido/services/kaleido-client';
 
 @Component({
   selector: 'app-root',
@@ -14,8 +14,8 @@ import { RegistryCatalog } from './registries/registry-catalog';
 })
 export class App {
   private readonly router = inject(Router);
-  private readonly processState = inject(ProcessStateService);
-  private readonly registryCatalog = inject(RegistryCatalog);
+  private readonly processState = inject(ProcessCoordinator);
+  private readonly kaleido = inject(PriorAuthKaleidoClient);
   protected readonly auth = inject(AuthService);
 
   protected readonly title = signal('Prior Auth UI');
@@ -24,32 +24,30 @@ export class App {
     signal(this.router.url.startsWith('/process'));
 
   readonly processId =
-    computed(() => this.processState.state().processId);
+    computed(() => this.processState.active()?.processId);
 
-  onPersonaChange(event: Event): void {
-    const name = (event.target as HTMLSelectElement).value;
-
-    // The registry is filtered per caller — a persona switch must clear the
-    // in-flight process state and re-fetch capabilities for the new caller.
-    this.processState.reset();
-
-    if (!name) {
-      this.auth.logout();
-      this.registryCatalog.refresh();
-      return;
-    }
-    this.auth.login(name).subscribe({
-      next: () => this.registryCatalog.refresh(),
-      error: err => console.error('Login failed', err)
-    });
+  async signOut(): Promise<void> {
+    // The registry is filtered per caller — signing out clears its cached catalog
+    // and any in-flight presentation state before redirecting to the authority.
+    this.processState.clear();
+    this.kaleido.client.registry.invalidate();
+    await this.auth.logout();
   }
 
   exitProcess(): void {
-    this.processState.reset();
+    this.processState.clear();
     void this.router.navigate(['/']);
   }
 
   constructor() {
+    effect(() => {
+      if (this.router.navigated && !this.auth.token() &&
+          this.router.url !== '/login' && !this.router.url.startsWith('/auth/callback')) {
+        this.processState.clear();
+        this.kaleido.client.registry.invalidate();
+        void this.router.navigateByUrl('/login');
+      }
+    });
     this.router.events
       .pipe(
         filter(event => event instanceof NavigationEnd),

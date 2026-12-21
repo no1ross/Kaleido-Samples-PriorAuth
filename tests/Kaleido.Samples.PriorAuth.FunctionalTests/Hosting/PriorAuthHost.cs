@@ -1,3 +1,4 @@
+using Kaleido.Samples.PriorAuth.Auth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -46,7 +47,10 @@ public sealed class PriorAuthHost<TEntryPoint>(
         }
 
         builder.ConfigureTestServices(services =>
-            services.AddSingleton<IHttpMessageHandlerBuilderFilter>(new RouteToHosts(hosts)));
+        {
+            services.AddSingleton<IHttpMessageHandlerBuilderFilter>(new RouteToHosts(hosts));
+            services.AddDevAuth();
+        });
     }
 
     private sealed class RouteToHosts(PriorAuthHosts hosts) : IHttpMessageHandlerBuilderFilter
@@ -66,8 +70,37 @@ public sealed class PriorAuthHost<TEntryPoint>(
 /// </summary>
 public sealed class HostRouter(PriorAuthHosts hosts) : HttpMessageHandler
 {
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-        request.RequestUri is { Host: "localhost", Port: var port }
-            ? hosts.InvokerFor(port).SendAsync(request, cancellationToken)
-            : throw new InvalidOperationException($"{request.RequestUri} is not a localhost address: the Development settings call every host on localhost.");
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        if (request.RequestUri is not { Host: "localhost", Port: var port })
+        {
+            throw new InvalidOperationException($"{request.RequestUri} is not a localhost address: the Development settings call every host on localhost.");
+        }
+
+        if (port == 8180 && request.RequestUri.AbsolutePath.EndsWith("/protocol/openid-connect/token", StringComparison.Ordinal))
+        {
+            return await TestIdentityTokenAsync(request, cancellationToken);
+        }
+
+        return await hosts.InvokerFor(port).SendAsync(request, cancellationToken);
+    }
+
+    private static async Task<HttpResponseMessage> TestIdentityTokenAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var body = await request.Content!.ReadAsStringAsync(cancellationToken);
+        var fields = body.Split('&').Select(part => part.Split('=', 2))
+            .ToDictionary(part => Uri.UnescapeDataString(part[0]), part => Uri.UnescapeDataString(part[1]));
+        var clientId = fields["client_id"];
+        var token = fields["grant_type"] == "client_credentials"
+            ? DevTokenIssuer.IssueServiceToken(clientId, DevTokenIssuer.DefaultKey)
+            : DevTokenIssuer.TryValidate(fields["subject_token"], DevTokenIssuer.DefaultKey, out var user) && user is not null
+                ? DevTokenIssuer.Issue(user.Name, user.Roles, DevTokenIssuer.DefaultKey, actor: clientId)
+                : null;
+        return token is null
+            ? new HttpResponseMessage(System.Net.HttpStatusCode.Unauthorized)
+            : new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = System.Net.Http.Json.JsonContent.Create(new { access_token = token })
+            };
+    }
 }

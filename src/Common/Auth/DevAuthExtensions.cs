@@ -95,9 +95,9 @@ public static class DevAuthExtensions
             .UseAuthorization();
 
     /// <summary>
-    /// Registers Swagger with a Bearer security definition for the dev-token
-    /// scheme so Swagger UI exposes an Authorize button. Paste a token from
-    /// the router's <c>POST /auth/login</c>.
+    /// Registers Swagger with a Bearer security definition for the configured
+    /// host so Swagger UI exposes an Authorize button. Paste an access token
+    /// issued for this service by the configured identity provider.
     /// </summary>
     public static IServiceCollection AddDevSwagger(
         this IServiceCollection services)
@@ -115,7 +115,7 @@ public static class DevAuthExtensions
                     Scheme = "bearer",
                     In = Microsoft.OpenApi.ParameterLocation.Header,
                     Description =
-                        "Dev persona token — get one from POST /auth/login on the router. " +
+                        "OIDC access token for the configured service audience. " +
                         "The document lists only the operations the authorized caller may call: " +
                         "reload the page after authorizing."
                 });
@@ -145,7 +145,7 @@ public static class DevAuthExtensions
     }
 
     /// <summary>
-    /// Swagger UI for a dev-auth host: persists the Authorize token and sends it
+    /// Swagger UI for an authenticated host: persists the Authorize token and sends it
     /// on every request, including the spec request itself, so the
     /// per-caller document (<see cref="AddDevSwagger"/>) matches the
     /// authorized persona. Reload the page after authorizing.

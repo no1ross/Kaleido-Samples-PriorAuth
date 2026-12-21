@@ -1,5 +1,5 @@
 <div class="shell" [class.shell--process]="isProcessRoute()">
-  @if (!isProcessRoute()) {
+  @if (auth.token() && !isProcessRoute()) {
     <header class="shell__header">
       <div>
         <h1>{{ title() }}</h1>
@@ -7,16 +7,13 @@
       </div>
 
       <div class="shell__persona">
-        <label for="persona-picker">Persona</label>
-        <!-- [selected] per option, not [value] on the select: the options are rendered after the
-             select's value is bound, so a restored persona would show as "Anonymous" while its
-             token is still sent. -->
-        <select id="persona-picker" (change)="onPersonaChange($event)">
-          <option value="" [selected]="!auth.persona()">Anonymous</option>
-          @for (persona of auth.personas; track persona.name) {
-            <option [value]="persona.name" [selected]="persona.name === auth.persona()">{{ persona.displayName }}</option>
-          }
-        </select>
+        <!-- The application never offers anonymous actions; the provider issues the session
+             and capability discovery is scoped to its authenticated caller. A logout
+             invalidates both the browser's active process and the client registry cache. -->
+        @if (auth.name()) {
+          <span>Signed in as {{ auth.name() }}</span>
+          <button type="button" (click)="signOut()">Sign out</button>
+        }
       </div>
 
       @if (processId()) {
@@ -32,8 +29,8 @@
       <nav class="shell__nav">
         <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="is-active">Home</a>
         <a routerLink="/events" routerLinkActive="is-active">Events</a>
-        <a routerLink="/registries/process" routerLinkActive="is-active">Process Registries</a>
-        <a routerLink="/registries/queryable" routerLinkActive="is-active">Queryable Registries</a>
+        <a routerLink="/history" routerLinkActive="is-active">History</a>
+        <a routerLink="/registries" routerLinkActive="is-active">Capability Registries</a>
       </nav>
     </header>
   }
