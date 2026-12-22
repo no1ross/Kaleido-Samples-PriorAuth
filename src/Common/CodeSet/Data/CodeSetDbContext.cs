@@ -8,6 +8,10 @@ public sealed class CodeSetDbContext(
 {
     public DbSet<ProcedureCode> ProcedureCodes => Set<ProcedureCode>();
 
+    public DbSet<ProcedureCodeValidity> ProcedureCodeValidities => Set<ProcedureCodeValidity>();
+
+    public DbSet<ProcedureCodeRevision> ProcedureCodeRevisions => Set<ProcedureCodeRevision>();
+
     public DbSet<DiagnosisCode> DiagnosisCodes => Set<DiagnosisCode>();
 
     public DbSet<MedicalSpecialty> MedicalSpecialties => Set<MedicalSpecialty>();

@@ -11,68 +11,31 @@ internal sealed class CodeSetSeeder(
 {
     public SupportedDomain Domain => SupportedDomain.CodeSet;
 
-    public async Task SeedAsync(
-        CancellationToken cancellationToken)
+    public async Task SeedAsync(CancellationToken cancellationToken)
     {
+        var assets = LoadAssets();
+        var codes = HcpcsHistory.Load(Path.Join(AppContext.BaseDirectory, "assets", "codeset", "hcpcs-history.zip"));
+
         await using var provider =
             projectContextFactory.CreateSqliteDbContextProvider<CodeSetDbContext>(
                 connectionString: "Data Source=codeset.db");
 
-        await using var scope =
-            provider.CreateAsyncScope();
-
-        var dbContext =
-            scope.ServiceProvider.GetRequiredService<CodeSetDbContext>();
+        await using var scope = provider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<CodeSetDbContext>();
 
         await dbContext.Database.EnsureDeletedAsync(cancellationToken);
         await dbContext.Database.EnsureCreatedAsync(cancellationToken);
 
-        var assets = LoadAssets();
-
         dbContext.MedicalSpecialties.AddRange(assets.Specialties);
-        dbContext.CodeGroupers.AddRange(assets.Groupers);
-        dbContext.ProcedureCodes.AddRange(assets.ProcedureCodes);
         dbContext.DiagnosisCodes.AddRange(assets.DiagnosisCodes);
-
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var procedureCodeMap =
-            assets.ProcedureCodes.ToDictionary(
-                x => CreateProcedureCodeKey(x.CodeSystem, x.CodeValue),
-                x => x.ProcedureCodeId);
-
-        var specialtyMap =
-            assets.Specialties.ToDictionary(
-                x => x.SpecialtyCode,
-                x => x.MedicalSpecialtyId,
-                StringComparer.OrdinalIgnoreCase);
-
-        var grouperMap =
-            assets.Groupers.ToDictionary(
-                x => x.Name,
-                x => x.CodeGrouperId,
-                StringComparer.OrdinalIgnoreCase);
-
-        dbContext.ProcedureCodeSpecialtyAssignments.AddRange(
-            assets.ProcedureCodeSpecialtyAssignments.Select(
-                x => new ProcedureCodeSpecialtyAssignment
-                {
-                    ProcedureCodeId = ResolveProcedureCodeId(x.CodeSystem, x.CodeValue, procedureCodeMap),
-                    MedicalSpecialtyId = ResolveSpecialtyId(x.SpecialtyCode, specialtyMap),
-                    IsPrimary = x.IsPrimary
-                }));
-
-        dbContext.ProcedureCodeGrouperAssignments.AddRange(
-            assets.ProcedureCodeGrouperAssignments.Select(
-                x => new ProcedureCodeGrouperAssignment
-                {
-                    ProcedureCodeId = ResolveProcedureCodeId(x.CodeSystem, x.CodeValue, procedureCodeMap),
-                    CodeGrouperId = ResolveGrouperId(x.GrouperName, grouperMap),
-                    Rank = x.Rank,
-                    IsPrimary = x.IsPrimary
-                }));
-
-        await dbContext.SaveChangesAsync(cancellationToken);
+        foreach (var batch in codes.Chunk(250))
+        {
+            dbContext.ProcedureCodes.AddRange(batch);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            dbContext.ChangeTracker.Clear();
+        }
     }
 
     private static CodeSetSeedAssets LoadAssets()
@@ -82,58 +45,8 @@ internal sealed class CodeSetSeeder(
 
         return new CodeSetSeedAssets
         {
-            ProcedureCodes = JsonAssetLoader.Load<List<ProcedureCode>>(Path.Join(basePath, "procedure-codes.json"), enumOptions),
             DiagnosisCodes = JsonAssetLoader.Load<List<DiagnosisCode>>(Path.Join(basePath, "diagnosis-codes.json"), enumOptions),
-            Specialties = JsonAssetLoader.Load<List<MedicalSpecialty>>(Path.Join(basePath, "specialties.json")),
-            Groupers = JsonAssetLoader.Load<List<CodeGrouper>>(Path.Join(basePath, "groupers.json"), enumOptions),
-            ProcedureCodeSpecialtyAssignments = JsonAssetLoader.Load<List<ProcedureCodeSpecialtyAssignmentAsset>>(Path.Join(basePath, "procedure-code-specialty-assignments.json"), enumOptions),
-            ProcedureCodeGrouperAssignments = JsonAssetLoader.Load<List<ProcedureCodeGrouperAssignmentAsset>>(Path.Join(basePath, "procedure-code-grouper-assignments.json"), enumOptions)
+            Specialties = JsonAssetLoader.Load<List<MedicalSpecialty>>(Path.Join(basePath, "specialties.json"))
         };
-    }
-
-    private static Guid ResolveProcedureCodeId(
-        ProcedureCodeSystem codeSystem,
-        string codeValue,
-        IReadOnlyDictionary<string, Guid> procedureCodeMap)
-    {
-        var key = CreateProcedureCodeKey(codeSystem, codeValue);
-
-        if (procedureCodeMap.TryGetValue(key, out var procedureCodeId))
-        {
-            return procedureCodeId;
-        }
-
-        throw new InvalidOperationException($"Procedure code '{codeSystem}:{codeValue}' was not found in the seed assets.");
-    }
-
-    private static Guid ResolveSpecialtyId(
-        string specialtyCode,
-        IReadOnlyDictionary<string, Guid> specialtyMap)
-    {
-        if (specialtyMap.TryGetValue(specialtyCode, out var specialtyId))
-        {
-            return specialtyId;
-        }
-
-        throw new InvalidOperationException($"Specialty '{specialtyCode}' was not found in the seed assets.");
-    }
-
-    private static Guid ResolveGrouperId(
-        string grouperName,
-        IReadOnlyDictionary<string, Guid> grouperMap)
-    {
-        if (grouperMap.TryGetValue(grouperName, out var grouperId))
-        {
-            return grouperId;
-        }
-
-        throw new InvalidOperationException($"Grouper '{grouperName}' was not found in the seed assets.");
-    }
-
-    private static string CreateProcedureCodeKey(
-        ProcedureCodeSystem codeSystem,
-        string codeValue)
-    {
-        return $"{codeSystem}:{codeValue.Trim()}";
     }
 }

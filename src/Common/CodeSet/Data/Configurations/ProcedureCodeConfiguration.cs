@@ -17,17 +17,6 @@ internal sealed class ProcedureCodeConfiguration : IEntityTypeConfiguration<Proc
         builder.Property(x => x.CodeSystem)
             .HasConversion<string>();
 
-        builder.Property(x => x.ShortDescription)
-            .HasMaxLength(250)
-            .IsRequired();
-
-        builder.Property(x => x.LongDescription)
-            .HasMaxLength(4000);
-
-        builder.HasIndex(x => x.CodeValue);
-
-        builder.HasIndex(x => x.CodeSystem);
-
         builder.HasIndex(x => new { x.CodeSystem, x.CodeValue })
             .IsUnique();
     }

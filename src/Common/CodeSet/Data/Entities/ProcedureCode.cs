@@ -8,15 +8,13 @@ public sealed class ProcedureCode
 
     public ProcedureCodeSystem CodeSystem { get; set; }
 
-    public string ShortDescription { get; set; } = string.Empty;
-
-    public string? LongDescription { get; set; }
-
-    public DateOnly EffectiveDate { get; set; }
-
-    public DateOnly? TerminationDate { get; set; }
+    public DateOnly AddedDate { get; set; }
 
     public bool RequiresAuthorization { get; set; }
+
+    public ICollection<ProcedureCodeValidity> ValidityPeriods { get; set; } = new List<ProcedureCodeValidity>();
+
+    public ICollection<ProcedureCodeRevision> Revisions { get; set; } = new List<ProcedureCodeRevision>();
 
     public ICollection<ProcedureCodeSpecialtyAssignment> SpecialtyAssignments { get; set; } = new List<ProcedureCodeSpecialtyAssignment>();
 

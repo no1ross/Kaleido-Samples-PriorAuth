@@ -15,9 +15,56 @@ public sealed class QueryTests(PriorAuthHosts hosts)
     [Fact]
     public async Task ProcedureCodesAreFoundByText()
     {
-        var result = await Bob.QueryAsync("codeset", "ProcedureCodeQueryContextSource", query: new QueryApiBody { SearchText = "73721", Page = new QueryApiPage { Size = 10 } });
+        var result = await Bob.QueryAsync("codeset", "ProcedureCodeQueryContextSource", query: new QueryApiBody { SearchText = "A4287", Page = new QueryApiPage { Size = 10 } });
 
-        Assert.Contains(result.Results, x => x.GetProperty("codeValue").GetString() == "73721");
+        Assert.Contains(result.Results, x => x.GetProperty("codeValue").GetString() == "A4287");
+    }
+
+    [Fact]
+    public async Task ProcedureCodeHistoryUsesInclusiveTerminationDate()
+    {
+        var lastActive = await Bob.QueryAsync("codeset", "HistoricalProcedureCodeQueryContextSource", "HistoricalProcedureCodeViewSource",
+            parameters: new { dateOfService = "2026-12-31" },
+            query: new QueryApiBody { SearchText = "C8002", Page = new QueryApiPage { Size = 10 } });
+        var expired = await Bob.QueryAsync("codeset", "HistoricalProcedureCodeQueryContextSource", "HistoricalProcedureCodeViewSource",
+            parameters: new { dateOfService = "2027-01-01" },
+            query: new QueryApiBody { SearchText = "C8002", Page = new QueryApiPage { Size = 10 } });
+
+        Assert.Contains(lastActive.Results, x => x.GetProperty("codeValue").GetString() == "C8002");
+        Assert.DoesNotContain(expired.Results, x => x.GetProperty("codeValue").GetString() == "C8002");
+    }
+
+    [Fact]
+    public async Task HistoricalLookupReturnsTheDescriptionForTheServiceDate()
+    {
+        var september = await Bob.QueryAsync("codeset", "HistoricalProcedureCodeQueryContextSource", "HistoricalProcedureCodeViewSource",
+            parameters: new { dateOfService = "2026-09-30" },
+            query: new QueryApiBody { SearchText = "C9797", Page = new QueryApiPage { Size = 10 } });
+        var october = await Bob.QueryAsync("codeset", "HistoricalProcedureCodeQueryContextSource", "HistoricalProcedureCodeViewSource",
+            parameters: new { dateOfService = "2026-10-01" },
+            query: new QueryApiBody { SearchText = "C9797", Page = new QueryApiPage { Size = 10 } });
+
+        Assert.NotEqual(Assert.Single(september.Results).GetProperty("longDescription").GetString(),
+            Assert.Single(october.Results).GetProperty("longDescription").GetString());
+    }
+
+    [Fact]
+    public async Task PreSnapshotValidityIsMarkedInferred()
+    {
+        var result = await Bob.QueryAsync("codeset", "HistoricalProcedureCodeQueryContextSource", "HistoricalProcedureCodeViewSource",
+            parameters: new { dateOfService = "2023-12-31" },
+            query: new QueryApiBody { SearchText = "C8900", Page = new QueryApiPage { Size = 10 } });
+
+        Assert.True(Assert.Single(result.Results).GetProperty("isValidityInferred").GetBoolean());
+    }
+
+    [Fact]
+    public async Task HistoricalLookupRequiresAServiceDate()
+    {
+        var result = await Bob.TryQueryAsync("codeset", "HistoricalProcedureCodeQueryContextSource", "HistoricalProcedureCodeViewSource",
+            query: new QueryApiBody { SearchText = "C8002" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, result.Status);
     }
 
     [Fact]

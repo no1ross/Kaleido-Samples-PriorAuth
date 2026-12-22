@@ -66,6 +66,15 @@ public sealed class ProcedureCodeQueryContext : IQueryContext
         FilterOperator.LessThan,
         FilterOperator.LessThanOrEqual)]
     [Sortable]
-    [Description("The date after which the procedure code is no longer valid; empty while it is still in use.")]
+    [Description("The last date on which the procedure code can be used; empty for an open period.")]
     public DateOnly? TerminationDate { get; init; }
+
+    [Description("Whether this date's validity is inferred from an add date before the first available release.")]
+    public bool IsValidityInferred { get; init; }
+
+    [Description("The date from which this description applies, based on the available releases.")]
+    public DateOnly DescriptionEffectiveDate { get; init; }
+
+    [Description("The release that supplied this description.")]
+    public DateOnly SourceRelease { get; init; }
 }
